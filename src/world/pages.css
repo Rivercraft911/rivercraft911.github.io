@@ -69,7 +69,7 @@
 #w .index h1 { margin: 0; font: inherit; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--hot); }
 #w .index header p { margin: 0.25em 0 0; color: var(--soft); letter-spacing: 0.04em; }
 #w .index header .now { margin: 0.8em 0 0.2em; max-width: 52ch; color: var(--ink); font: italic 14px/1.42 var(--serif); letter-spacing: 0; text-wrap: pretty; }
-#w .index .reach { display: flex; gap: 2.4ch; }
+#w .index .reach { display: flex; flex-wrap: wrap; gap: 0.3em 2.4ch; }
 #w .index .reach a { border-bottom-color: #ffffff40; }
 #w .index ol { list-style: none; margin: 1.5em 0 0; padding: 0; }
 #w .index li a { position: relative; display: grid; grid-template-columns: 2ch 15ch 1fr; gap: 0 1.6ch; padding: 0.14em 0; border: 0; color: var(--dim); }

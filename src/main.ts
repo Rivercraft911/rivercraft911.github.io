@@ -140,7 +140,13 @@ const TIERS = [
 const hz = 1 / (Number(q.get('hz')) || Infinity) // ?hz=N steps the clock 1/N per frame, whatever the display does
 const pin = q.get('q')
 let tier = Math.min(TIERS.length - 1, Number(pin) || 0)
-let interval = 1 / 50, ema = interval, strain = 0, patience = 2, climbed = false, warm = 60
+let interval = 1 / 50, ema = interval, strain = 0, patience = 2, climbed = false, warm = 60, hard = 0
+// A machine too slow even at the last tier is told so once, quietly, at the top of the screen; a click puts it away.
+function slow() {
+  const n = Object.assign(document.createElement('p'), { className: 'slow', textContent: 'Running slowly here: this site needs WebGPU and a decent computer, a recent laptop or desktop with a good graphics card. ×' })
+  n.addEventListener('click', () => n.remove())
+  document.body.append(n)
+}
 const probe = globalThis as { __tier?: number; __device?: GPUDevice } // for scripts/fps.mjs
 const tell = () => (probe.__tier = tier)
 probe.__device = gpu.device
@@ -151,6 +157,7 @@ function govern(dt: number) {
   interval = Math.min(1 / 50, dt, interval + (dt - interval) * 0.002)
   ema += (dt - ema) * 0.1
   strain = Math.max(-patience, strain + (ema > interval * 1.2 ? dt : -dt / 4))
+  if (tier === TIERS.length - 1 && ema > interval * 1.5 && (hard += dt) > 4 && hard - dt <= 4) slow() // four seconds struggling at the last tier
   if (strain > 0.5 && tier < TIERS.length - 1) tier++, (patience *= climbed ? 2 : 1), (climbed = false)
   else if (strain <= -patience && tier > 0) tier--, (climbed = true)
   else return

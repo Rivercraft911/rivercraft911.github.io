@@ -39,8 +39,9 @@ export const CONTACT = {
   name: 'River Dowdy',
   what: 'RF · DSP · embedded · PCB design · space hardware',
   github: 'https://github.com/Rivercraft911',
-  email: '', // TODO(River): the address hiring managers should write to
-  linkedin: '', // TODO(River): the profile URL
+  email: 'riverdowdy@gmail.com',
+  school: 'rivdowdy@stanford.edu',
+  linkedin: 'https://www.linkedin.com/in/river-dowdy-5b597124a',
   resume: '', // TODO(River): a PDF under public/ (e.g. `${import.meta.env.BASE_URL}river-dowdy.pdf`) or a URL
 }
 

@@ -41,7 +41,7 @@ export function route(k: number) {
 
 // ---- the index: who, how to reach them, and every place with its proof -------------------------------------------
 const reach = el('p', { class: 'reach' })
-for (const [t, u] of [['github', CONTACT.github], ['email', CONTACT.email && `mailto:${CONTACT.email}`], ['linkedin', CONTACT.linkedin], ['résumé', CONTACT.resume]])
+for (const [t, u] of [['github', CONTACT.github], ['email', CONTACT.email && `mailto:${CONTACT.email}`], ['stanford email', CONTACT.school && `mailto:${CONTACT.school}`], ['linkedin', CONTACT.linkedin], ['résumé', CONTACT.resume]])
   if (u) reach.append(el('a', out(u), t))
 const named = (k: number) => works(k)[0]?.title ?? PLACES[k].id
 const NOWS = new Set(ORDER.filter((e) => e.now).map((e) => e.slug))
