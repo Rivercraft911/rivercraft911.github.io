@@ -16,7 +16,7 @@ import { load } from './beam/font'
 import { edit } from './acts/edit'
 import { ARRIVE, ASCII, DIVE, VALLEY, WRAP } from './acts/clock'
 import { r01 } from './world/r01'
-import { attach, planet } from './world/planet'
+import { attach, loadModels, planet } from './world/planet'
 import { deep } from './world/pages'
 
 // A page a cache kept from an older build (GitHub Pages lets a page live 10 minutes): load the newest instead, at a
@@ -76,7 +76,7 @@ const gpu = await Phosphor.create(canvas, beam.max).catch(() => {
 })
 
 load('tech').then((face) => gpu.glyphs(face, CHARS)) // the raster's character generator
-attach(gpu.device) // the planet's models start loading now, long before it is reached
+attach(gpu.device)
 
 let on = q.has('auto') || q.has('world') || deep() >= 0
 let t = Number(q.get('t') ?? (q.has('fall') ? 7.5 : 0))
@@ -181,6 +181,7 @@ function tick(now: number) {
 
   frame.ch.length = 0
   const voice = on ? timeline.build(t, frame) : (idle.build(now / 1000, frame), undefined)
+  if (on) loadModels() // after the scene has asked for its hardware, including on a project's first frame
   beam.rate = Math.min(Q.rate, frame.rate ?? 1.2e6)
   Object.assign(look, LOOK, frame.look)
   beam.frame(frame.ch, t - dt, dt)

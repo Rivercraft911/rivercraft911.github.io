@@ -6,7 +6,7 @@ import { faces } from '../beam/font'
 
 export type Mat = { col: number[]; metal: number; rough: number } // linear albedo (and alpha), as glTF's
 type Part = { mat: Mat; P: number[]; N: number[]; I: number[] }
-const parts = new Map<string, Part[]>()
+export const made = new Map<string, () => string>()
 let into: Part[] = []
 const part = (mat: Mat) => {
   let p = into.find((q) => q.mat === mat)
@@ -107,16 +107,12 @@ export function text(ink: (i: number) => Mat, s: string, x: number, y: number, z
   return ends
 }
 
-// What is being made goes into `parts` under `id`.
+// Keep the geometry ready. Only write its GLB when the model loader asks for it.
 export function make(id: string, build: () => void) {
   into = []
   build()
-  parts.set(id, into)
-}
-
-// Every model made, as [id, blob: URL of its GLB].
-export function made(): [string, string][] {
-  return [...parts].map(([id, ps]) => {
+  const ps = into
+  made.set(id, () => {
     const bin: number[] = [], views: object[] = [], accs: object[] = []
     const add = (data: number[], idx: boolean) => {
       const at = bin.length * 4
@@ -139,7 +135,7 @@ export function made(): [string, string][] {
     head.setUint32(0, 0x46546c67, true), head.setUint32(4, 2, true), head.setUint32(8, size, true), head.setUint32(12, js.length, true), head.setUint32(16, 0x4e4f534a, true)
     const mid = new DataView(new ArrayBuffer(8))
     mid.setUint32(0, f.byteLength, true), mid.setUint32(4, 0x004e4942, true)
-    return [id, URL.createObjectURL(new Blob([head, js, mid, f], { type: 'model/gltf-binary' }))]
+    return URL.createObjectURL(new Blob([head, js, mid, f], { type: 'model/gltf-binary' }))
   })
 }
 

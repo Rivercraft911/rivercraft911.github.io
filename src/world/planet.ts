@@ -40,38 +40,45 @@ const DEBUG = ['d', 'pitch', 'yaw', 'at'].some((k) => dbg.has(k))
 // small for the wire: scripts/pack-models.mjs.)
 const models = ctx.models
 const LAMPS: Record<string, string> = { heart: 'mat_2' } // which of a model's materials are its LEDs (bvh.worker.ts)
-const queue = new Map<string, string>() // what list.json names that has not been fetched: id → url
-const loading = new Set<string>() // and what is on its way
-let device: GPUDevice, coming = 0, behind = false, listed = false // wanted ones on their way; whether the list's own is; whether the list is in
-function fetchModel(id: string) {
-  const url = queue.get(id)!
+const queue = new Map<string, () => string>()
+const loading = new Set<string>()
+let device: GPUDevice
+
+async function fetchModel(id: string) {
+  const source = queue.get(id)!
   queue.delete(id), loading.add(id)
-  return model(device, url).then((g) => (models[id] = g)).finally(() => loading.delete(id))
+  let url = ''
+  try {
+    url = source()
+    models[id] = await model(device, url)
+  } catch (e) {
+    console.error(`Could not load model ${id}`, e)
+  } finally {
+    if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+    loading.delete(id)
+  }
 }
-function background() {
-  const id = queue.keys().next().value
-  if (behind || coming || id === undefined) return
-  behind = true
-  fetchModel(id).finally(() => ((behind = false), background()))
+
+// Called once per powered frame. The focused place gets first pick, even on the first frame of a deep link.
+export function loadModels() {
+  if (!queue.size) return
+  for (const id of ctx.want) if (queue.has(id)) fetchModel(id)
+  if (!loading.size && queue.size) fetchModel(queue.keys().next().value!)
 }
-// whether the place looked at still waits for any of its hardware
+
 function pending() {
-  for (const id of ctx.want) if (!listed || queue.has(id) || loading.has(id)) return true
+  for (const id of ctx.want) if (queue.has(id) || loading.has(id)) return true
   return false
 }
 export function attach(d: GPUDevice) {
   mount((k) => go(k, lastBuild), () => active) // the words: the index, a deep link's place, the history
-  const base = `${import.meta.env.BASE_URL}media/models/`
   device = d
-  fetch(`${base}list.json?v=${__BUILD__}`) // (asked for as this build's, past any cache's older copy)
-    .then((r) => (r.ok ? r.json() : []))
-    .then((list: { id: string; file: string }[]) => {
-      for (const m of list) queue.set(m.id, `${base}${m.file}?v=${__BUILD__}` + (LAMPS[m.id] ? `#lamp=${LAMPS[m.id]}` : ''))
-      background()
-    })
-    .catch(() => {})
-    .finally(() => (listed = true))
-  for (const [id, url] of made()) model(d, url).then((g) => (models[id] = g)) // and what is not in CAD yet (make.ts)
+  for (const [id, file] of Object.entries(__MODEL_FILES__)) {
+    const url = `${import.meta.env.BASE_URL}media/models/${file}` + (LAMPS[id] ? `#lamp=${LAMPS[id]}` : '')
+    queue.set(id, () => url)
+  }
+  for (const [id, source] of made) queue.set(id, source)
+  made.clear()
 }
 
 const slerp = (a: V, b: V, s: number, o: V) => {
@@ -420,7 +427,6 @@ export function paint(f: Frame, pose: Pose, t: number, dt: number, focus: number
     P.draw?.(k)
   })
   ctx.wanting = false
-  for (const id of ctx.want) if (queue.has(id)) coming++, fetchModel(id).finally(() => (coming--, background()))
   if (DEBUG) stand('peep', PEEP, 0.08, undefined, 0.4, 0.002)
   // BLEPS's main camera's footprint on the ground (the arrival keeps its own numbers here)
   if (marked) p.set([Math.asin(sight[1]), Math.atan2(sight[0], sight[2]), sight[4], -sight[3] * HALF], 56)

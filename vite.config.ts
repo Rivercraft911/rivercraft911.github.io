@@ -1,10 +1,19 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
-import { ROUTES } from './src/world/routes'
+import models from './public/media/models/list.json' with { type: 'json' }
+import { ROUTES } from './src/world/routes.ts'
 
 // Each build has an id so a page a cache kept can find its newer build (main.ts).
 const BUILD = Date.now().toString(36)
+// A board keeps its browser cache entry across deploys until its packed GLB changes.
+const modelFiles = Object.fromEntries(models.map(({ id, file }) => {
+  const bytes = readFileSync(new URL(`./public/media/models/${file}`, import.meta.url))
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16)
+  return [id, `${file}?v=${hash}`]
+}))
 export default defineConfig({
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  define: { __BUILD__: JSON.stringify(BUILD), __MODEL_FILES__: JSON.stringify(modelFiles) },
   build: { rollupOptions: { input: { main: 'index.html', how: 'how/index.html' } } },
   plugins: [{
     name: 'project-pages',
