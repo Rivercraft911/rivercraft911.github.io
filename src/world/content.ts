@@ -49,21 +49,21 @@ export const CONTACT = {
 // `glasses` are for places not built yet).
 export const BEST: Record<string, string> = {
   valley: 'DVB-S2 at 69.8 Mb/s out of a $5 Wi-Fi chip',
-  launch: 'live rocket video from a hacked $5 ESP32; 0 of 5.7 M frames failed',
+  launch: 'live rocket video from a hacked $5 ESP32; 5 725 408 frames with 0 errors',
   lighthouse: 'RGB laser raster off a 27 000 RPM polygon',
-  bench: 'three bursts of 38 kHz infrared make it type; a USB keyboard 12.06 × 8 mm',
-  glasses: 'open strobe glasses, built and working: 2 – 20 frames/s',
-  hearts: '144 LEDs; twin hearts beat as one over ESP-NOW',
-  receiver: 'a $33 GPS front end; cold fixes on recorded sky',
-  station: 'SAMWISE CubeSat: its magnetorquer coils, etched in 6-layer boards',
-  bleps: 'next: a 1U CubeSat with four cameras, in design',
-  core: 'a prime of 100 million digits, hunted on one Mac',
+  bench: '12.06 × 8 mm USB keyboard triggered by three 38 kHz infrared bursts',
+  glasses: 'open-source LCD strobe glasses for reaction training, 2 – 20 frames/s',
+  hearts: '144 LEDs; twin hearts beat in sync over ESP-NOW',
+  receiver: 'a $33 GPS front end and RP2350 receiver; cold fixes on recorded rooftop sky',
+  station: 'SAMWISE CubeSat: 6-layer magnetorquer coils and radio test bench',
+  bleps: 'a 1U CubeSat with four cameras, targeting 2027',
+  core: 'hunting a 100-million-digit prime on a home machine',
 }
 
 // What River is up to, for whoever has 30 seconds: one line, then every project in the order to show them, the work
 // of now first (`now`). `status` is where it stands (empty: not shown), `proof` its single strongest number. `see` is
 // for whoever builds its place, never shown: what someone should see there, and why it is true.
-export const NOW = 'Radios out of chips never meant to be radios, flown on rockets and satellites. Now building a satellite’s whole radio, and its star tracker.'
+export const NOW = 'Abusing cheap silicon to do RF it wasn’t meant for, and flying hardware on rockets and CubeSats. Currently building the radios, payload board, and star tracker for Stanford SSI’s next 1U satellite.'
 export type Entry = { slug: string; now?: true; status: string; proof: string; see: string }
 export const ORDER: Entry[] = [
   {
@@ -71,7 +71,7 @@ export const ORDER: Entry[] = [
     see: 'A 10 cm cube in orbit, four lenses on it, slewing to look at a place below. As the body turns one way its reaction wheel spins up the other, 1 047 rpm for every 1°/s: both carry 86.6 µN·m·s on the 0.00496 kg·m² axis (Finertia’s own numbers). Two 190° fisheye views back to back close into one sphere around it, with a 10° overlap at each seam.',
   },
   {
-    slug: 'pigeon-vision', now: true, status: 'carrier released for fab, Yapogee S3 routed; flies at IREC', proof: '2.4 h of live video, 5 725 408 frames, none failed',
+    slug: 'pigeon-vision', now: true, status: 'carrier released for fab, Yapogee S3 routed; flies at IREC', proof: '2.4 h of live video, 5 725 408 frames, 0 errors',
     see: 'The rocket goes up inside its own sphere of sight, two fisheye cones back to back, and its video comes down to the pad as a 9.6 MHz-wide hump at 1.28 GHz (8 Msym/s × (1 + 0.20)). On the board, the S3’s 2.42 GHz meets the 3.70 GHz LO and leaves at the difference, 1.28 GHz, mirrored, which is why the I/Q go out conjugated.',
   },
   {
@@ -91,11 +91,11 @@ export const ORDER: Entry[] = [
     see: 'Real light: 1800 lines a second off four facets, the galvo stepping odd lines down and even lines back up, each laser at 16 levels.',
   },
   {
-    slug: 'peep', status: 'built', proof: '12.06 × 8 mm',
+    slug: 'peep', status: 'released', proof: '12.06 × 8 mm',
     see: 'A fingertip of a board in a USB-A port; three 38 kHz IR bursts arrive from across the room and it types.',
   },
   {
-    slug: 'strobeglasses', status: 'MK1 built and working', proof: '2 – 20 frames/s, 20 – 80 % dark, from one ATtiny402',
+    slug: 'strobeglasses', status: 'MK1 released', proof: '2 – 20 frames/s, 20 – 80 % dark, from one ATtiny402',
     see: 'Two lenses blinking. At Balanced, 5 frames/s and 50 % dark, each lens is dark 100 ms of every 200, and inside every dark window the drive flips ±3.3 V every 5 ms (balanced AC near 100 Hz), so a scope across a valve shows a burst of square wave, then flat. A double tap and the right eye runs half a frame behind the left. Anything turning seen through them strobes: at 20 frames/s and 80 % dark each valve is clear 10 ms in 50.',
   },
   {
@@ -138,7 +138,7 @@ const NEW: Work[] = [
     // PEEP, its trigger as River's own (PEEP's software/firmware/esp32-trigger)
     slug: 'peep',
     title: 'PEEP',
-    remarkable: 'Three bursts of 38 kHz infrared make it type: the world’s smallest IR-triggered keyboard, 12.06 × 8 mm',
+    remarkable: 'A 12.06 × 8 mm USB keyboard triggered by three bursts of 38 kHz infrared',
     years: '2026',
     numbers: [
       ['board', '12.06 × 8 mm, 4 layers, 0.8 mm'],
@@ -148,8 +148,8 @@ const NEW: Work[] = [
       ['re-arm', '250 ms of IR silence'],
     ],
     body: [
-      'A USB keyboard the size of a fingertip that plugs straight into a USB-A port on its own board edge. Three bursts of 38 kHz infrared from across the room set off its stored macro; it types it as ordinary keystrokes, then waits for 250 ms of quiet before it will fire again.',
-      'The trigger is a XIAO ESP32-C6 driving an Adafruit high-power IR emitter, with one button, fire, served over Wi-Fi. For systems you own or may test.',
+      'A fingertip-sized USB keyboard that plugs straight into a USB-A port on its own board edge. Three bursts of 38 kHz infrared from across the room trigger its stored macro, typing it as normal keystrokes before waiting 250 ms to re-arm.',
+      'The trigger is a XIAO ESP32-C6 driving an Adafruit high-power IR emitter, with a single "fire" button served over Wi-Fi.',
     ],
     proof: [{ src: `${RAW}PEEP/main/docs/media/peep-on-fingertip.jpg`, alt: 'An assembled PEEP board on a fingertip' }],
     boards: ['peep'],
@@ -169,16 +169,16 @@ const NEW: Work[] = [
     numbers: [
       ['spacecraft', '1U, 10 × 10 × 11.35 cm, about 2 kg; planned for a 550 km circular orbit'],
       ['cameras', 'four, on my payload board around a Jetson Orin'],
-      ['my part', 'the TT&C board, its whole radio; the Jetson Orin payload board; the FOC motor controller for its wheels; the star tracker'],
+      ['my part', 'the TT&C radio board (S-band + UHF), the Jetson Orin payload board, the reaction-wheel FOC controller, and the star tracker'],
       ['S-band', 'esp-dvbs2 again: DVB-S2 from an ESP32-S3 at 2.4 GHz, through a GRF5526 PA'],
       ['UHF', 'LoRa at 433 MHz, SX1262'],
       ['pointing', 'reaction wheels on Finertia, FOC from an RP2350A: 26 × 26 mm, 6 layers, a Faulhaber 2610'],
-      ['status', 'in design for a 2027 flight; the radio being laid out, Finertia routed'],
+      ['status', 'in design for a 2027 flight; radio in layout, Finertia routed'],
     ],
     body: [
-      'A 1U CubeSat built around its cameras. Two 190° fisheyes back to back see the whole sphere around it while a main camera looks down at Earth, and the pictures come down the way Pigeon Vision’s video does: esp-dvbs2, an ESP32-S3 making DVB-S2 out of its own Wi-Fi radio.',
-      'I co-lead the satellite team. Most of my time goes into the TT&C board, Yapling: the satellite’s whole radio, an S-band downlink from the ESP32-S3 and a 433 MHz LoRa beacon on UHF, run by an RP2350B that boots from MRAM. I’m also building the Jetson Orin payload board that carries the cameras, Finertia, the FOC controller that spins each reaction wheel’s Faulhaber 2610, and the star tracker.',
-      'I planned its cameras and links in two simulators of my own: Field of View flies the cameras over Stanford at 550 km, and Yapling Observatory couples the orbit, radio, pointing, power and heat.',
+      'A 1U CubeSat built around its cameras. Two back-to-back 190° fisheyes capture the full sphere around the satellite while a main camera points at Earth, downlinking video the same way Pigeon Vision does: esp-dvbs2, an ESP32-S3 generating DVB-S2 out of its own Wi-Fi radio.',
+      'I co-lead the satellite team. Most of my time goes into Yapling, the TT&C board handling all of the spacecraft’s RF: an ESP32-S3 S-band downlink and a 433 MHz LoRa UHF beacon, orchestrated by an RP2350B booting from MRAM. I’m also designing the Jetson Orin payload board for the cameras, Finertia (an FOC controller for each reaction wheel’s Faulhaber 2610), and the star tracker.',
+      'I built two simulators to size the optics and links: Field of View flies the cameras over Stanford at 550 km, and Yapling Observatory couples orbit, RF link, attitude, power, and thermal models.',
     ],
     media: [
       { src: `${RAW}cubesat-imaging-sim/main/docs/media/space-over-the-bay.webp`, alt: 'A 1U above San Francisco Bay in the optical simulator, its 433 MHz tape antennas out and a lens’s field of view beyond the bus' },
@@ -201,7 +201,7 @@ const NEW: Work[] = [
   {
     slug: 'pigeon-vision',
     title: 'Pigeon Vision',
-    remarkable: 'A hacked $5 ESP32-S3 rides an IREC rocket and sends both its cameras down live',
+    remarkable: 'A hacked $5 ESP32-S3 rides an IREC rocket and streams live video from two 360° cameras',
     years: '2026',
     numbers: [
       ['what flies', 'esp-dvbs2: an ESP32-S3 making DVB-S2 out of its own Wi-Fi radio'],
@@ -209,13 +209,13 @@ const NEW: Work[] = [
       ['to 1.28 GHz', 'the S3 at 2.42 GHz into an RFFC5072A, 3.70 GHz LO, I/Q conjugated'],
       ['PA', 'GRF5613 on its own board, planned for 1 W'],
       ['cameras', '2 × IMX900 under fisheyes, back to back, 30 frames/s, one 9 Mb/s transport stream'],
-      ['on the bench', 'S3 to S3, 8PSK 3/4: 2.4 h on air, 5 725 408 frames, none failed'],
-      ['boards', 'CM5 carrier, 6 layers, 144.78 mm round, Rev 1.1; Yapogee S3, 4 layers, 55 × 43 mm'],
+      ['2.4 h test', 'S3 to S3, 8PSK 3/4: 2.4 h on air, 5 725 408 frames, 0 errors'],
+      ['boards', 'CM5 carrier (6 layers, 144.78 mm diameter, Rev 1.1); Yapogee S3 (4 layers, 55 × 43 mm)'],
     ],
     body: [
-      'esp-dvbs2, flying. A $5 ESP32-S3 rides Stanford SSI’s IREC rocket and sends live video to the ground out of its own Wi-Fi radio. Two fisheye cameras look opposite ways, a CM5 encodes both into one transport stream and clocks it into the S3, and on the ground the two views stitch into a whole sphere you can look around in.',
-      'I designed its two boards. On Yapogee S3 the S3’s 2.42 GHz is mixed down to 1.28 GHz by an RFFC5072A; the LO sits above the signal, so the I/Q go out conjugated to undo the mirror. Around it is the carrier, six layers and 144.78 mm across, holding the CM5, both cameras, power and sensors.',
-      'It already works end to end on the bench, S3 to S3 through coax and 30 dB of attenuation: 2.4 hours on air, 5 725 408 frames, not one failed, both cameras at 30 frames/s. The carrier is released for fab and Yapogee S3 is routed; bring-up is next.',
+      'esp-dvbs2, in flight. A $5 ESP32-S3 rides Stanford SSI’s IREC rocket and downlinks live video straight out of its Wi-Fi radio. Two back-to-back fisheye cameras feed a CM5, which encodes both into one transport stream and clocks it into the S3; on the ground, the two views stitch into a full 360° sphere.',
+      'I designed both boards. On Yapogee S3, the S3’s 2.42 GHz carrier is mixed down to 1.28 GHz by an RFFC5072A; because the 3.70 GHz LO sits above the signal, the I/Q outputs are conjugated to undo the spectral inversion. Around it sits the 6-layer, 144.78 mm carrier holding the CM5, both cameras, power, and sensors.',
+      'End-to-end S3-to-S3 links through coax and 30 dB of attenuation have run 2.4 hours continuously—5 725 408 frames with zero errors at 30 fps from both cameras. The carrier is out for fab and Yapogee S3 is routed; bring-up is next.',
     ],
     proof: [LIVE],
     boards: ['pigeon-carrier', 'yapogee-s3'],
@@ -236,7 +236,7 @@ const NEW: Work[] = [
   {
     slug: 'rava-heart',
     title: 'Rava Heart',
-    remarkable: 'A heart of 144 LEDs that beats in time with its twin, over ESP-NOW',
+    remarkable: 'A 144-LED heart that beats in sync with its twin over ESP-NOW',
     years: '2026',
     numbers: [
       ['LEDs', '144 WS2812B-MINI in two chains of 72, refreshed at 60 Hz'],
@@ -245,8 +245,8 @@ const NEW: Work[] = [
       ['link', 'ESP-NOW: two hearts near each other lock to one beat'],
     ],
     body: [
-      'A heart of 144 LEDs that beats: a slow double pulse, and an extra beat when you shake it. Put two near each other and they find each other over ESP-NOW and beat as one. Tilt one and red liquid sloshes around inside; hold the button and both play I ♥ U.',
-      'I wrote scripts to draw the outline, place the LEDs and route the power, and a browser simulator that runs the same effects with no hardware at all.',
+      'A 144-LED heart with a resting lub-dub pulse and an extra beat when you shake it. Bring two within range and they lock beats over ESP-NOW. Tilt one and red liquid sloshes around inside; hold the button and both play I ♥ U.',
+      'I wrote scripts to generate the outline, place the LEDs, and route power, plus a browser simulator that runs the same animations without hardware.',
     ],
     boards: ['heart'],
     media: [],
@@ -256,18 +256,18 @@ const NEW: Work[] = [
   {
     slug: 'ephemeris',
     title: 'Ephemeris 1',
-    remarkable: 'A $33 GPS L1 front end for raw I/Q, and the in-house spacecraft receiver behind it',
+    remarkable: 'A $33 GPS L1 front end for raw I/Q, paired with custom RP2350 receiver firmware',
     years: '2026',
     numbers: [
       ['parts', '$32.96 a board, 37 parts (a flight GPS receiver kit lists from $11 485)'],
       ['front end', 'MAX2769B, 16.368 MHz TCXO, raw I/Q on a 4-bit bus'],
       ['receiver', 'RP2350 at 150 MHz: acquisition, tracking, LNAV and navigation, fixes at 5 Hz'],
-      ['real sky', 'a cold fix in 55.24 s from a recorded rooftop, 2.56 m median from GNSS-SDR'],
+      ['real sky', 'cold fix in 55.24 s from rooftop IQ data, 2.56 m median from GNSS-SDR'],
       ['550 km orbit', '1.30 m p95 3D error, replayed into the RP2350'],
     ],
     body: [
-      'Spacecraft GPS receivers cost thousands of dollars. Ephemeris 1 is the front end of my own, for about $33 of parts: a MAX2769B turns GPS L1 into raw I/Q, and the receiver behind it is firmware I wrote for an RP2350.',
-      'It already works on recorded sky. From a cold start on a real rooftop recording it tracked six satellites and fixed in 55 s, a median 2.56 m from GNSS-SDR on the same data, and on a simulated 550 km orbit it holds 1.30 m (p95) at 5 Hz. The first boards are being assembled.',
+      'Spacecraft GPS receivers usually cost thousands of dollars. Ephemeris 1 is my own front end for about $33 in parts: a MAX2769B downconverts GPS L1 to raw 4-bit I/Q, and firmware I wrote for an RP2350 handles acquisition, tracking, and navigation.',
+      'On a recorded rooftop capture, it acquired six satellites from cold and got a fix in 55 s—within 2.56 m (median) of GNSS-SDR on the same data. On a simulated 550 km orbit replayed into the RP2350, it holds 1.30 m (p95) 3D error at 5 Hz. The first boards are in assembly.',
     ],
     boards: ['gnss'],
     media: [
@@ -289,15 +289,14 @@ const NEW: Work[] = [
       ['lenses', 'Adafruit 3627 LCD light valves, top-loaded into a printed frame'],
       ['board', '41.2 × 15.25 mm, 2 layers: ATtiny402 at 5 MHz, USB-C charging, a 40 mAh LiPo'],
       ['released', 'MK1, 19 Nov 2026: KiCad, firmware, STEP and STLs, MIT'],
-      ['status', 'the first pair built and working'],
     ],
     body: [
-      'Have you been seeing too much? Disappointed by the lack of stuttering in your reality? Open-source strobe glasses for visual reaction training, to take on the expensive ones. An LCD light valve in each rim switches between clear and dark at 2 to 20 frames a second; one button cycles the presets, edits a custom one, or sets the eyes alternating half a frame apart.',
-      'Liquid crystal must never sit on DC, so the ATtiny402 cuts every dark window into balanced ±3.3 V pairs near 100 Hz and always finishes the pair. MK1 is released (board, firmware and a printable frame), and the first pair is built and working.',
+      'Have you been seeing too much? Disappointed by the lack of stuttering in your reality? Open-source strobe glasses for visual reaction training—an open alternative to $400+ commercial shutters. An LCD light valve in each rim switches between clear and dark at 2 to 20 frames a second; one button cycles the presets, edits a custom rate, or alternates the eyes half a frame apart.',
+      'Liquid crystal degrades under DC bias, so the ATtiny402 chops every dark window into balanced ±3.3 V pairs near 100 Hz and always completes the cycle. MK1 is released with KiCad files, firmware, and a 3D-printable frame.',
     ],
-    proof: [{ src: `${import.meta.env.BASE_URL}media/strobeglasses/demo.mp4`, poster: `${import.meta.env.BASE_URL}media/strobeglasses/demo.jpg`, video: true, size: [768, 432], alt: 'The assembled MK1 glasses on the bench, both lenses switching between clear and dark' }],
+    proof: [{ src: `${import.meta.env.BASE_URL}media/strobeglasses/demo.mp4`, poster: `${import.meta.env.BASE_URL}media/strobeglasses/demo.jpg`, video: true, size: [768, 432], alt: 'The assembled MK1 glasses, both lenses switching between clear and dark' }],
     media: [
-      { src: `${import.meta.env.BASE_URL}media/strobeglasses/mk1-clear.jpg`, alt: 'The assembled MK1, the bench seen through its clear lens', size: [1200, 760] },
+      { src: `${import.meta.env.BASE_URL}media/strobeglasses/mk1-clear.jpg`, alt: 'The assembled MK1, looking through its clear lens', size: [1200, 760] },
       { src: `${import.meta.env.BASE_URL}media/strobeglasses/mk1-dark.jpg`, alt: 'The same lens dark, its wires running along the frame to the board on the temple', size: [1200, 760] },
       { src: `${RAW}strobeGlasses/main/assets/strobe-glasses.gif`, alt: 'MK1, rendered, both lenses switching between dark and clear' },
       { src: `${RAW}strobeGlasses/main/mechanical/top-load-brow.png`, alt: 'The swept brow: a recessed screw, and the four lens wires through the shoulder guide' },
@@ -326,8 +325,8 @@ const NEW: Work[] = [
       ['GPU', 'WebGPU; a 1080 × 1080 frame reaches the encoder in 0.2 ms'],
     ],
     body: [
-      'Fly a 1U CubeSat over Stanford at 550 km, swap lenses, aim the fisheye pair, and set the full-resolution frame beside the video that actually arrives over the downlink. I built it for Stanford SSI, to choose BLEPS’s cameras.',
-      'Frames render at the sensor’s native resolution from real imagery, blurred by the lens, pointing jitter and exposure smear, then really encoded by the browser and squeezed through the link’s payload rate, so dropped chunks and late keyframes look the way they would.',
+      'Fly a 1U CubeSat over Stanford at 550 km, swap lenses, aim the fisheye pair, and compare the full-resolution sensor frame directly against the video that survives the downlink. I built it for Stanford SSI to choose BLEPS’s cameras.',
+      'Frames render at the sensor’s native resolution from real satellite imagery—blurred by optics, pointing jitter, and exposure smear—then encode live in the browser and stream through the link’s payload budget so dropped packets and late keyframes show up as they would on the ground.',
     ],
     media: [
       { src: `${RAW}cubesat-imaging-sim/main/docs/media/stanford-daylight-pass.webp`, alt: 'A daylight pass: the stitched panorama, and the 50 mm camera looking straight down' },
@@ -338,7 +337,7 @@ const NEW: Work[] = [
   {
     slug: 'primesf',
     title: 'Primorial',
-    remarkable: 'A hunt for a new prime of 100 million digits, proved on a home machine',
+    remarkable: 'Hunting a 100-million-digit prime on a home machine',
     years: '2026',
     numbers: [
       ['goal', 'a new prime of at least 10⁸ decimal digits, independently verified'],
@@ -348,8 +347,8 @@ const NEW: Work[] = [
       ['proofs', 'PRP proofs made and independently checked on M1279 and M1283'],
     ],
     body: [
-      'Can a new way of building numbers find a prime of 100 million digits, and prove it, on a home machine? Every experiment keeps its proof, code and measurements together, and the ones that fail are written down too, with what would reopen them.',
-      'The baseline is the Mersenne search just past the record, exponents near 149.5 million, where one test is 149 500 003 squarings at 4.907 ms each: 8.49 days on one M4 Pro. Every challenger pays for everything, sieving and proofs included, and has to beat that per verified prime.',
+      'A search and benchmark suite aimed at finding and proving a 100-million-digit prime on desktop hardware. Every experiment stores its code, measurements, and PRP proofs together, including the dead ends and what would make them viable again.',
+      'The baseline is a standard Mersenne search just past the current record—exponents near 149.5 million, where one test takes 149 500 003 squarings at 4.907 ms each (8.49 days on one M4 Pro). Any candidate family or sieving strategy has to beat that total time per verified prime, sieving and proofs included.',
     ],
     media: [],
     links: [],

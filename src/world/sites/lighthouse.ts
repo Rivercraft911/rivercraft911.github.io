@@ -466,7 +466,7 @@ export function steer(since: number, _picked: string, o: Steer) {
 export const about: Record<string, About> = {
   laserdriver: {
     name: 'LaserDriverRGB',
-    does: 'Twelve iC-HG30 laser switches, four to a laser, each channel’s current set at boot by one of three MCP4728 DACs in binary weights, so the enable pins are the colour: 16 levels a laser, switched pixel by pixel.',
+    does: 'Twelve iC-HG30 laser switches, four per laser, with each channel’s current set at boot by one of three MCP4728 DACs in binary weights—so the enable pins set the color directly: 16 levels per laser, switched pixel by pixel.',
     board: 'laserdriver',
   },
   laserbrain: {

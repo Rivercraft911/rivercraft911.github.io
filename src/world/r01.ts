@@ -207,24 +207,24 @@ const LOOPED = [[8, 4], [20, 5], [24, 3], [34, 2], [PERIOD, 3]] as const
 const M = `${import.meta.env.BASE_URL}media/r01/`
 const PAGE: Page = {
   name: 'R-01',
-  what: 'An RGB raster laser projector. A spinning polygon mirror sweeps each line, a galvo steps the lines down: 320 × 120, in colour.',
+  what: 'An RGB raster laser projector. A spinning polygon mirror sweeps each line, a galvo steps the lines down: 320 × 120, in color.',
   problem:
-    'Paint a colour image with three lasers and two moving mirrors. At the 15 fps target that is 1800 lines a second, one per facet of a 4-facet polygon spinning at 27 000 RPM, and the beam is on the wall for only the middle 30 % of each 555 µs sweep: 320 pixels there is a 1.92 MHz pixel clock, out of a MangoPi’s GPIO, locked to the mirror.',
+    'Paint a color image with three lasers and two moving mirrors. At the 15 fps target that is 1800 lines a second, one per facet of a 4-facet polygon spinning at 27 000 RPM, and the beam is on the wall for only the middle 30 % of each 555 µs sweep: 320 pixels there is a 1.92 MHz pixel clock, out of a MangoPi’s GPIO, locked to the mirror.',
   built: [
     'The firmware. An IR sensor sees each facet go by; an interrupt clocks the mirror’s period and arms a timer for the instant the beam reaches the screen; then each of the 320 pixels goes out on its own absolute timestamp, so jitter never accumulates. The galvo steps odd lines down and even lines back up, so it never makes a big jump, and the framebuffers swap at the top.',
-    'The laser driver: twelve iC-HG30 switches, four per laser, their currents set binary-weighted by MCP4728 DACs, so the enable pins are the colour. And the mechanics, in parametric CAD: 129 parts, 19 of them custom.',
+    'The laser driver: twelve iC-HG30 switches, four per laser, their currents set binary-weighted by MCP4728 DACs, so the enable pins set the color. And the mechanics, in parametric CAD: 129 parts, 19 of them custom.',
   ],
   proof: [
     '1.83 MHz',
-    'The pixel loop, up from 637 kHz. Read each GPIO port once a line instead of once a pixel, and precompute every colour at boot into four port words, so a pixel is one lookup and four writes; then overclock. Measured over 32 000 palette writes through the real inner loop.',
+    'The pixel loop, up from 637 kHz. Read each GPIO port once a line instead of once a pixel, and precompute every color at boot into four port words, so a pixel is one lookup and four writes; then overclock. Measured over 32 000 palette writes through the real inner loop.',
   ],
-  status: 'On demo day the polygon motor caught fire and the galvo never moved, so R-01 has not yet drawn a frame. This world is the one its firmware was written to paint. R-02 is planned.',
+  status: 'On demo day the polygon motor caught fire and the galvo never moved, so R-01 has not yet drawn a frame. This scene runs the scan its firmware was written to paint. R-02 is planned.',
   media: [
     { src: `${M}polyspin.mp4`, alt: 'The polygon motor spinning up', video: true },
     { src: `${M}laser-driver.jpg`, alt: 'The laser driver boards: four switched channels per laser' },
     { src: `${M}blinktest.mp4`, alt: 'The blink test, one laser', video: true },
     { src: `${M}laser-brain.jpg`, alt: 'LaserBrain, the power and interface board for the MangoPi' },
-    { src: `${M}cad.jpg`, alt: 'The CAD: optics, polygon and galvo on the aluminium plate, the boards below' },
+    { src: `${M}cad.jpg`, alt: 'The CAD: optics, polygon and galvo on the aluminum plate, the boards below' },
   ],
   link: ['source on GitHub', 'https://github.com/Rivercraft911/R-01_Raster_Laser_Projector'],
 }

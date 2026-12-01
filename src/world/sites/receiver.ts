@@ -434,9 +434,9 @@ function graphics(t: number, dt: number, f: number, here: boolean) {
 
 // What its parts are, for the page.
 export const about: Record<string, About> = {
-  ephemeris: { name: 'Ephemeris 1', does: 'A MAX2769B takes GPS L1 in through the SMA and hands raw I/Q, on a four-bit bus at 16.368 MHz, to an RP2350 that acquires, tracks and fixes at 5 Hz. $32.96 of parts.', board: 'gnss' },
-  antenna: { name: 'L1 patch', does: 'A passive L1 patch: a 25 mm ceramic square on its ground plate, cut at two corners for right-hand circular polarisation. Rev 1 sends no antenna bias, so it takes a passive one.' },
-  display: { name: 'the receiver, live', does: 'Left, the search: a satellite’s C/A code tried at every code phase (1023 chips, as 2046 half-chip lags) and every Doppler bin from −12 to +12 kHz, 499.5 Hz apart, four 1 ms correlations summed; noise but for one peak, where the code lines up. Middle, tracking: early, prompt and late correlators half a chip apart, settling until early equals late; below, the prompt’s I and Q coming onto the I axis as the carrier loop locks, then flipping with each 50 bit/s navigation bit (25× slow). Right, the fix: the Pico’s own 223 fixes from a real rooftop recording (CTTC, 2013), five a second, against GNSS-SDR’s on the same data: half within 2.56 m, 95 % within 5.8.' },
+  ephemeris: { name: 'Ephemeris 1', does: 'A MAX2769B takes GPS L1 in through the SMA and outputs raw 4-bit I/Q at 16.368 MHz to an RP2350 that acquires, tracks, and computes 5 Hz fixes. $32.96 in parts.', board: 'gnss' },
+  antenna: { name: 'L1 patch', does: 'A passive L1 patch: a 25 mm ceramic square on a ground plate, corner-trimmed for right-hand circular polarization. Rev 1 supplies no antenna bias, so it uses a passive antenna.' },
+  display: { name: 'Live receiver', does: 'Left: C/A code acquisition across 2046 half-chip lags and ±12 kHz Doppler bins. Middle: early/prompt/late code tracking and carrier-lock I/Q constellation flipping with each 50 bps navigation bit (25× slow). Right: 223 fixes at 5 Hz from a real rooftop capture (CTTC 2013), median 2.56 m from GNSS-SDR.' },
 }
 
 // What it sounds like: every satellite in view as its carrier is once its code is wiped off, a pure tone, a chord of

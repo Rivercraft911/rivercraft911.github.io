@@ -143,7 +143,7 @@ let tier = Math.min(TIERS.length - 1, Number(pin) || 0)
 let interval = 1 / 50, ema = interval, strain = 0, patience = 2, climbed = false, warm = 60, hard = 0
 // A machine too slow even at the last tier is told so once, quietly, at the top of the screen; a click puts it away.
 function slow() {
-  const n = Object.assign(document.createElement('p'), { className: 'slow', textContent: 'Running slowly here: this site needs WebGPU and a decent computer, a recent laptop or desktop with a good graphics card. ×' })
+  const n = Object.assign(document.createElement('p'), { className: 'slow', textContent: 'Running slowly: this site needs WebGPU and a reasonably modern desktop GPU. ×' })
   n.addEventListener('click', () => n.remove())
   document.body.append(n)
 }

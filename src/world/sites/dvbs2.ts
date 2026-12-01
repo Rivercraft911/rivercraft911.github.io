@@ -345,11 +345,11 @@ export function draw(k: number) {
 
 // What its parts are, for the page.
 export const about: Record<string, About> = {
-  tx: { name: 'transmitting S3', does: 'A $5 ESP32-S3 on a Seeed XIAO running esp-dvbs2: it frames, codes, modulates and pulse-shapes DVB-S2 and sends it out of its own Wi-Fi radio. Here 8PSK 3/4 at 5 Msym/s on 2420 MHz, the live video; at most 69.8 Mb/s in 36 MHz.' },
-  rx: { name: 'receiving S3', does: 'A second XIAO ESP32-S3 pulls it back in through its own radio at 16 MS/s, matched-filters it, finds and follows the frames and decodes every one on the chip: 12.64 Mb/s at most, 223 153 frames in the sweep, none lost.' },
-  camera: { name: '360 camera', does: 'Two 200° fisheye cameras on a CM5, encoded into one 8 Mb/s MPEG transport stream and clocked over SPI into the transmitter.' },
-  coax: { name: 'coax, 30 dB', does: 'The link, contained: coax through a 30 dB attenuator at 2420 MHz. Live, 2.4 hours on air: 5 725 408 frames decoded, none failed.' },
-  w5500: { name: 'W5500', does: 'An Ethernet module on the receiver’s SPI: the decoded transport stream goes out as UDP at 10 Mb/s.' },
-  screen: { name: 'the video, received', does: 'Both fisheye streams as received, as the laptop on the bench played them.' },
+  tx: { name: 'Transmitting S3', does: 'A $5 ESP32-S3 on a Seeed XIAO running esp-dvbs2: frames, encodes, modulates, and pulse-shapes DVB-S2 out of its built-in Wi-Fi radio. Running 8PSK 3/4 at 5 Msym/s on 2420 MHz here; tops out at 69.8 Mb/s in 36 MHz.' },
+  rx: { name: 'Receiving S3', does: 'A second XIAO ESP32-S3 sampling at 16 MS/s through its Wi-Fi radio, matched-filtering, locking onto frames, and decoding on-chip: up to 12.64 Mb/s, 223 153 frames with 0 drops.' },
+  camera: { name: '360 Camera', does: 'Two 200° fisheye cameras on a CM5, encoded into an 8 Mb/s MPEG transport stream and clocked over SPI into the transmitter.' },
+  coax: { name: 'Coax, 30 dB', does: 'The RF path over coax through a 30 dB attenuator at 2420 MHz. Ran 2.4 hours live: 5 725 408 frames decoded with 0 errors.' },
+  w5500: { name: 'W5500', does: 'An Ethernet module on the receiver’s SPI bus, streaming the decoded transport stream out as UDP at 10 Mb/s.' },
+  screen: { name: 'Received Video', does: 'Both fisheye streams as decoded live by the receiving ESP32-S3.' },
 }
 

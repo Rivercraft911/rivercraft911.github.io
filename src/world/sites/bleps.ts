@@ -114,13 +114,13 @@ export const about: Record<string, About> = {
   finertia: WHEEL('x'),
   'finertia-y': WHEEL('y'),
   'finertia-z': WHEEL('z'),
-  yapling: { name: 'Yapling, the TT&C board', board: 'yapling', does: 'The satellite’s whole radio, and most of my work on BLEPS: an ESP32-S3 makes the S-band DVB-S2 downlink (esp-dvbs2) through a GRF5526 PA, a 433 MHz LoRa module is the UHF link, and an RP2350B runs it, booting from MRAM. 80 × 80 mm, 4 layers.' },
-  'payload-carrier': { name: 'Payload board', board: 'payload-carrier', does: 'My 80 × 80 mm carrier for a Jetson Orin NX, which runs the cameras: four I-PEX micro-coax links come in from them, and two more run down the backplane.' },
-  'cam-main': { name: 'Main camera', does: 'Looks straight down at the Earth: a FRAMOS IMX676C, 3552 × 3552 colour at 2 µm, behind a Commonlands CIL160, 16 mm f/1.9, on an MC50A micro-coax adapter. About 13 g.' },
-  'cam-360': { name: '360 camera, down', does: 'One of a pair back to back, an IMX676C behind a Commonlands CIL220 fisheye that sees a 215° cone; with its twin on the far face, the whole sphere round the satellite. About 12 g.' },
-  'cam-360-up': { name: '360 camera, up', does: 'The other of the pair, looking away from the Earth through the rear face: an IMX676C behind a CIL220 fisheye, a 215° cone. About 12 g.' },
-  'star-tracker': { name: 'Star tracker', does: 'The big one I’m building for BLEPS: a FRAMOS IMX900M, 2064 × 1552 monochrome at 2.25 µm, behind an Edmund 16 mm f/1.8, seeing the stars to tell the satellite which way it points. About 21 g.' },
-  'star-baffle': { name: 'Star tracker baffle', does: 'Aluminium, four vanes and an entrance stop, its lip 20 mm out from the lens: past a 48.4° angle from its axis no part of the Sun’s disc sees the lens. 11.5 g.' },
+  yapling: { name: 'Yapling, the TT&C board', board: 'yapling', does: 'The satellite’s RF board and most of my work on BLEPS: an ESP32-S3 drives the S-band DVB-S2 downlink (esp-dvbs2) through a GRF5526 PA, a 433 MHz LoRa module handles UHF, and an RP2350B runs it from MRAM. 80 × 80 mm, 4 layers.' },
+  'payload-carrier': { name: 'Payload board', board: 'payload-carrier', does: 'An 80 × 80 mm carrier for a Jetson Orin NX, which runs the cameras: four I-PEX micro-coax links come in from the sensors, and two more run down the backplane.' },
+  'cam-main': { name: 'Main camera', does: 'Nadir-pointing Earth camera: a FRAMOS IMX676C, 3552 × 3552 color at 2 µm, behind a Commonlands CIL160 16 mm f/1.9 lens on an MC50A micro-coax adapter. About 13 g.' },
+  'cam-360': { name: '360 camera, down', does: 'One of a back-to-back pair: an IMX676C behind a Commonlands CIL220 fisheye seeing a 215° cone. With its twin on the far face, it covers the entire sphere around the satellite. About 12 g.' },
+  'cam-360-up': { name: '360 camera, up', does: 'The upper camera of the 360 pair, looking away from Earth through the rear face: an IMX676C behind a CIL220 fisheye with a 215° cone. About 12 g.' },
+  'star-tracker': { name: 'Star tracker', does: 'BLEPS’s attitude sensor: a FRAMOS IMX900M (2064 × 1552 monochrome at 2.25 µm) behind an Edmund 16 mm f/1.8 lens, matching star fields to determine pointing. About 21 g.' },
+  'star-baffle': { name: 'Star tracker baffle', does: 'Aluminum, four vanes and an entrance stop, extending 20 mm past the lens: beyond 48.4° off-axis, direct sunlight never hits the optics. 11.5 g.' },
 }
 
 const ease = (s: number) => s * s * s * (10 - 15 * s + 6 * s * s)

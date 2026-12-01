@@ -234,9 +234,9 @@ export const about: Record<string, About> = {
   'peep-pd': { name: 'VEMD10940F', does: 'A side-looking PIN photodiode, 3 × 2 mm, beside the receiver at the back edge.' },
   'peep-ldo': { name: 'TPS7A02', does: '3.3 V for the chip from the port’s 5 V, in a 1 × 1 mm X2SON.' },
   'peep-usb': { name: 'USB-A contacts', does: 'The board edge is the plug: four gold contacts on a 0.8 mm four-layer board, pressed to the port’s tongue by two 0 Ω 0805 resistors soldered on their sides as 1.25 mm spacers.' },
-  'peep-xiao': { name: 'XIAO ESP32-C6', does: 'PEEP’s trigger: Seeed’s 21 × 17.8 mm ESP32-C6 board serves one button, fire, on the local Wi-Fi network (peep-trigger.local). Pressed, it keys a 38 kHz carrier on D1 into three 9 ms bursts, 30 ms apart, then waits half a second before it will fire again.' },
-  'peep-emitter': { name: 'Adafruit 5639', does: 'A high-power infrared LED emitter with its own driver, its input active-high: the XIAO’s 38 kHz bursts on D1 light it. It is aimed at PEEP’s side-facing detector, since the port’s shell can block the light.' },
-  'peep-phone': { name: 'The trigger’s page', does: 'What the XIAO serves: “peep.”, one red button, fire, and a line saying what came back (“trigger sent.”). Anyone on the network can press it; there is no password, so it belongs on a trusted LAN.' },
+  'peep-xiao': { name: 'XIAO ESP32-C6', does: 'PEEP’s trigger: Seeed’s 21 × 17.8 mm ESP32-C6 board serves a "fire" button on the local Wi-Fi network (peep-trigger.local). Pressing it keys a 38 kHz carrier on D1 into three 9 ms bursts, 30 ms apart, with a 500 ms cooldown.' },
+  'peep-emitter': { name: 'Adafruit 5639', does: 'A high-power infrared LED emitter with its own active-high driver, lit by the XIAO’s 38 kHz bursts on D1 and aimed at PEEP’s side-facing detector.' },
+  'peep-phone': { name: 'The trigger’s page', does: 'The web UI served by the XIAO: “peep.”, one red “fire” button, and a status line (“trigger sent.”).' },
 }
 const CHIPS: [id: string, x: number, y: number, z: number, r: number][] = [
   ['peep-mcu', 1.5, -0.95, -1.28, 2.9],
