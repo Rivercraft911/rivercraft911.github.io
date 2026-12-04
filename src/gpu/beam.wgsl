@@ -62,7 +62,11 @@ fn erf(x: f32) -> f32 { // Abramowitz & Stegun 7.1.26
     let k = 0.7071068 / s;
     along = (erf(i.q.x * k) - erf((i.q.x - i.len) * k)) / (2.0 * i.len);
   }
-  return vec4f(i.col * (u.power * across * along), 0.0);
+  // (as raster.wgsl's land(): a number, never negative, and far under what the phosphor's half floats hold, however
+  // long it stays; a frame's deposit past 1024 is beyond any white)
+  let c = i.col * (u.power * across * along);
+  let ok = (bitcast<vec3u>(c) & vec3u(0x7f800000u)) != vec3u(0x7f800000u);
+  return vec4f(select(vec3f(0.0), clamp(c, vec3f(0.0), vec3f(1024.0)), ok), 0.0);
 }
 
 // Persistence: the blend constant scales what is already there.

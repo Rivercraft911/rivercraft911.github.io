@@ -60,11 +60,24 @@ fn coc(d: f32) -> f32 { return min(r.aper * abs(1.0 - r.focus / max(d, 1e-6)), 4
 @group(0) @binding(9) var half: texture_2d<f32>; // the same, at half size, for the lens to gather from
 
 // The scene and its distance at half size: one filtered tap of it is four of the full one, which is all a blur needs.
-@fragment fn halfFS(@builtin(position) pos: vec4f) -> @location(0) vec4f { return at(pos.xy * 2.0); }
+// (the distance held under what a half float holds: the sky's, 3e38, would be infinite there, or on some GPUs NaN)
+@fragment fn halfFS(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let c = at(pos.xy * 2.0);
+  return vec4f(c.rgb, min(c.a, 6e4));
+}
+
+// What lands in the phosphor stays there, decaying, for good: one NaN or infinity would never leave, and the glare would
+// spread it into a black blot. So light goes in as a number (each channel's exponent bits tested: a compiler may fold
+// x != x away), never negative, and no more than LIMIT once the phosphor has held it, which half floats carry.
+const LIMIT = 16384.0;
+fn land(c: vec3f) -> vec4f {
+  let ok = (bitcast<vec3u>(c) & vec3u(0x7f800000u)) != vec3u(0x7f800000u);
+  return vec4f(select(vec3f(0.0), clamp(c, vec3f(0.0), vec3f(LIMIT * r.gain)), ok), 0.0);
+}
 
 @fragment fn lightFS(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   let c = at(pos.xy);
-  if (r.aper <= 0.0) { return vec4f(c.rgb * r.gain, 0.0); }
+  if (r.aper <= 0.0) { return land(c.rgb * r.gain); }
   // Scatter as gather: each tap round the pixel adds its light here if its own blur disc reaches this far, spread
   // over that disc's area; a tap behind a sharp pixel may not blur over it. The pattern turns every frame, and the
   // phosphor's persistence averages the turns into a smooth bokeh. The taps are read from the half-size scene, its
@@ -87,7 +100,7 @@ fn coc(d: f32) -> f32 { return min(r.aper * abs(1.0 - r.focus / max(d, 1e-6)), 4
     let w = clamp(cs - rr + 1.0, 0.0, 1.0) / max(cs * cs, 1.0) / (1.0 + dot(s.rgb, vec3f(0.2126, 0.7152, 0.0722)) * r.gain);
     acc += vec4f(s.rgb * w, w);
   }
-  return vec4f(acc.rgb / acc.a * r.gain, 0.0);
+  return land(acc.rgb / acc.a * r.gain);
 }
 
 // One fragment per cell. The field was rendered at 6 × 10 pixels a cell (each fine × fine): the cell's shape, as the ink it
@@ -134,9 +147,9 @@ const SHARP = 1.8;
   let light = vec4f(f.rgb * (1.0 - f.a) * r.gain, 0.0);
   let p = pos.xy - r.off;
   let c = floor(p / r.cell);
-  if (any(c < vec2f(0.0)) || any(c >= r.grid)) { return light; }
+  if (any(c < vec2f(0.0)) || any(c >= r.grid)) { return land(light.rgb); }
   let g = textureLoad(cells, vec2i(c), 0);
-  if (g.x <= 0.0) { return light; }
+  if (g.x <= 0.0) { return land(light.rgb); }
   let tile = vec2f(g.x - r.cols * floor(g.x / r.cols), floor(g.x / r.cols));
   let scale = r.tile / r.cell / vec2f(textureDimensions(atlas));
   let o = tile * r.tile / vec2f(textureDimensions(atlas)) + (p - c * r.cell) * scale;
@@ -149,5 +162,5 @@ const SHARP = 1.8;
   let s = textureSampleLevel(src, smp, (r.off + (c + 0.5) * r.cell) / r.res, 0.0).rgb;
   let hue = s / max(dot(s, Y), 1e-6);
   let col = mix(r.ink, dot(r.ink, Y) * min(hue, vec3f(4.0)), r.tint * smoothstep(0.0, 1e-4, dot(s, Y)));
-  return light + vec4f(col * (0.25 * ink * lit * r.gain), 0.0);
+  return land(light.rgb + col * (0.25 * ink * lit * r.gain));
 }

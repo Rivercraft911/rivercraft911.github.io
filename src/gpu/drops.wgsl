@@ -291,5 +291,7 @@ struct V {
 @fragment fn fs(i: V) -> @location(0) vec4f {
   let d = vec2f(i.q.x - clamp(i.q.x, 0.0, i.len), i.q.y);
   let w = max(1.0 - dot(d, d) / (i.r * i.r), 0.0);
-  return vec4f(i.c * (w * w), 0.0);
+  let c = i.c * (w * w);
+  let ok = (bitcast<vec3u>(c) & vec3u(0x7f800000u)) != vec3u(0x7f800000u); // as raster.wgsl's land(): a number, and no flood
+  return vec4f(select(vec3f(0.0), clamp(c, vec3f(0.0), vec3f(4096.0 * u.gain)), ok), 0.0);
 }

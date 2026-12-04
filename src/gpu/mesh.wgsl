@@ -168,10 +168,12 @@ fn shade(i: O) -> vec4f {
   let F0 = mix(vec3f(0.04), base, metal);
   let L = c.sun.xyz;
   let H = unit(L + V);
-  let nl = max(dot(N, L), 0.0);
-  let nv = max(dot(N, V), 1e-4);
-  let nh = max(dot(N, H), 0.0);
-  let vh = max(dot(V, H), 0.0);
+  // (cosines held to 1: two unit vectors' dot can round a hair past it, and then pow(1 − cos, 5), which D3D works out
+  // as exp2(5 log2 x), is NaN; where the sun stands behind the eye V·H is 1 and it does)
+  let nl = clamp(dot(N, L), 0.0, 1.0);
+  let nv = clamp(dot(N, V), 1e-4, 1.0);
+  let nh = clamp(dot(N, H), 0.0, 1.0);
+  let vh = clamp(dot(V, H), 0.0, 1.0);
   let D = a * a / (PI * pow(nh * nh * (a * a - 1.0) + 1.0, 2.0));
   let k = (rough + 1.0) * (rough + 1.0) / 8.0;
   let G = nl / (nl * (1.0 - k) + k) * nv / (nv * (1.0 - k) + k);

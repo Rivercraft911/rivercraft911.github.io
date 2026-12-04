@@ -202,15 +202,19 @@ fn ball(o: vec3f, d: vec3f) -> f32 {
 }
 
 // ---- what a ray lands on ------------------------------------------------------------------------------------
+// v made unit; or, if it has no length to make one of (a sliver of a triangle, or vertex normals that point opposite
+// ways and cancel where the ray lands), the fallback, never the NaN that normalize would make of it.
+fn unit(v: vec3f, alt: vec3f) -> vec3f { return select(alt, v * inverseSqrt(dot(v, v)), dot(v, v) > 1e-30); }
+
 struct Surf { x: vec3f, n: vec3f, ng: vec3f, base: vec3f, metal: f32, rough: f32, k: f32, glow: vec3f, sun: vec3f }
 
 fn surf(h: Hit, o: vec3f, d: vec3f) -> Surf {
   let m = inst[h.i];
   let T = tris[h.tri];
   let mt = mats[h.tri];
-  var ng = normalize(turn(m, cross(T.e1, T.e2)));
+  var ng = unit(turn(m, cross(T.e1, T.e2)), -d);
   if (dot(ng, d) > 0.0) { ng = -ng; } // CAD is not always wound one way: both faces are surfaces
-  var n = normalize(turn(m, unoct(T.n0) * (1.0 - h.uv.x - h.uv.y) + unoct(T.n1) * h.uv.x + unoct(T.n2) * h.uv.y));
+  var n = unit(turn(m, unoct(T.n0) * (1.0 - h.uv.x - h.uv.y) + unoct(T.n1) * h.uv.x + unoct(T.n2) * h.uv.y), ng);
   if (dot(n, ng) < 0.0) { n = -n; }
   let c = unpack4x8unorm(mt.x);
   let glow = c.rgb * c.rgb * m.k.y + m.lamp.rgb * f32(mt.y >> 24u) / 255.0; // its own light, and a lamp's
@@ -233,14 +237,14 @@ fn sunlight() -> vec3f { return u.sunc.rgb * u.sun.w; }
 fn brdf(s: Surf, v: vec3f, l: vec3f) -> vec3f {
   let a = max(s.rough * s.rough, 0.01);
   let H = normalize(l + v);
-  let nl = max(dot(s.n, l), 0.0);
-  let nv = max(dot(s.n, v), 1e-4);
-  let nh = max(dot(s.n, H), 0.0);
+  let nl = clamp(dot(s.n, l), 0.0, 1.0); // (held to 1, as mesh.wgsl's: pow(1 − cos, 5) of a cosine past it is NaN)
+  let nv = clamp(dot(s.n, v), 1e-4, 1.0);
+  let nh = clamp(dot(s.n, H), 0.0, 1.0);
   let F0 = mix(vec3f(0.04), s.base, s.metal);
   let D = a * a / (PI * pow(nh * nh * (a * a - 1.0) + 1.0, 2.0));
   let k = (s.rough + 1.0) * (s.rough + 1.0) / 8.0;
   let G = nl / (nl * (1.0 - k) + k) * nv / (nv * (1.0 - k) + k);
-  let F = F0 + (1.0 - F0) * pow(1.0 - max(dot(v, H), 0.0), 5.0);
+  let F = F0 + (1.0 - F0) * pow(1.0 - clamp(dot(v, H), 0.0, 1.0), 5.0);
   return (1.0 - F) * (1.0 - s.metal) * s.base / PI + D * G * F / max(4.0 * nl * nv, 1e-4);
 }
 
@@ -256,7 +260,7 @@ fn ground(x: vec3f) -> vec3f {
   let E = sunlight() * max(dot(n, l), 0.0);
   let A = PI * open();
   if (u.sun.w <= 0.0 || dot(n, l) <= 0.0 || distance(x, u.roi.xyz) > u.roi.w || !dark(x + n * 1e-5, l)) { return c; }
-  return c * A / (E + A);
+  return c * A / max(E + A, vec3f(1e-9));
 }
 
 // The light arriving along −d at o: a path followed off up to three surfaces, each adding its own glow and the sun's
@@ -452,10 +456,15 @@ fn history(was: vec3f, n: vec3f, key: f32) -> Old {
     if (u.sun.w > 0.0 && dot(n, l) > 0.0 && dark(o, l)) { V = 0.0; }
     var A = open();
     if (far < 0.5) { A = radiance(o, cosine(n)); }
-    L = mix((E * V + PI * A) / (E + PI * open()), vec3f(1.0), smoothstep(0.7, 1.0, far)); // a long shadow fades out before the reach ends
+    L = mix((E * V + PI * A) / max(E + PI * open(), vec3f(1e-9)), vec3f(1.0), smoothstep(0.7, 1.0, far)); // a long shadow fades out before the reach ends
   }
-  count = min(count + 1.0, DEPTH);
-  textureStore(acc, px, mix(old, vec4f(L, V), 1.0 / count));
+  // The history keeps what it is given and carries it to its neighbours frame by frame: a sample that is not a number
+  // would be a blot that grows. Such a sample is not taken (its exponent's bits say so: a compiler may fold x != x
+  // away), and none is let past what half floats hold, with room for the spline's overshoot.
+  let v = vec4f(L, V);
+  let ok = all((bitcast<vec4u>(v) & vec4u(0x7f800000u)) != vec4u(0x7f800000u));
+  count = select(count, min(count + 1.0, DEPTH), ok);
+  textureStore(acc, px, select(old, mix(old, min(v, vec4f(1e4)), 1.0 / count), ok));
   textureStore(geo, px, vec4f(pack(n), length(x), key + 0.5 * rough, count));
 }
 
