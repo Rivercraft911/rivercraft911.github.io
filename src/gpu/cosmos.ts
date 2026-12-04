@@ -12,7 +12,7 @@ import universe from './universe.wgsl?raw'
 
 const FORMAT: GPUTextureFormat = 'rgba8unorm-srgb'
 const N = 1024, M = 2048, S = 1024, LEVELS = 4, PREVIEW = 2
-const TILE = 64
+const TILE = 32
 const BUDGET = 2400 // µs of GPU time a frame (an M4 Pro's), by the costs below
 const LAG = 8 // ms: the GPU busier than this with the frames before, and the bake waits
 const FADE = 2500, SHARPEN = 1500 // ms each comes in out of the dark over, once it is first baked; and sharpens over, once its finest level is
@@ -58,6 +58,9 @@ export class Cosmos {
   private base = [LEVELS, LEVELS, LEVELS] // the finest level each texture may be read at; LEVELS: none yet
   private lag = 0
   private probing = false
+  late = false // this frame came late, or the GPU had no time to spare over the last (main.ts keeps the clock)
+  private pace = 1 // the share of the budget this GPU can take without costing the picture frames
+  private baked = false
   private shown = [0, 0, 0] // when each was first there to read, and sharp (performance.now()), 0 not yet
   private sharp = [0, 0, 0]
   private faded = [0, 0, 0] // how far each has come in, as last written
@@ -139,13 +142,18 @@ export class Cosmos {
       this.probing = true
       this.device.queue.onSubmittedWorkDone().then(() => ((this.lag = performance.now() - t), (this.probing = false)))
     }
+    // The budget is a fast GPU's. On a slower one the bake would take frames from the opening it plays under: a frame
+    // that comes late after one that baked halves its share, and the frames on time earn it back slowly.
+    this.pace = this.baked && this.late ? Math.max(1 / 8, this.pace / 2) : Math.min(1, this.pace * 1.01)
+    this.baked = false
     if (this.lag > LAG) return
-    const s = J.tex.width >> J.level, per = Math.ceil(s / TILE)
+    this.baked = true
+    const s = J.tex.width >> J.level, per = Math.ceil(s / TILE), budget = BUDGET * this.pace
     this.uf[0] = s, this.uf[1] = J.layer, this.uf[2] = J.kind, this.uf[3] = J.ss
     this.device.queue.writeBuffer(this.u, 0, this.uf)
     const r = enc.beginRenderPass({ colorAttachments: [{ view: J.view, loadOp: 'load', storeOp: 'store' }] })
     r.setPipeline(this.bakePipe), r.setBindGroup(0, this.bakeGroup!)
-    for (let spent = 0; J.done < per * per && (spent === 0 || spent + TILE * TILE * J.cost <= BUDGET); J.done++) {
+    for (let spent = 0; J.done < per * per && (spent === 0 || spent + TILE * TILE * J.cost <= budget); J.done++) {
       const x = (J.done % per) * TILE, y = Math.floor(J.done / per) * TILE, w = Math.min(TILE, s - x), h = Math.min(TILE, s - y)
       r.setScissorRect(x, y, w, h), r.draw(3)
       spent += w * h * J.cost

@@ -128,37 +128,57 @@ addEventListener('keydown', (e) => {
 
 // Quality governor. The display's own interval is the fastest recent frame (and no display is slower
 // than 50 Hz, so a page that is slow from its first frame still knows it); when frames run long against
-// it for half a second, shed load a tier: cap the beam, coarsen the glare, then render fewer pixels.
-// Eight seconds of clean frames earn a tier back; falling straight back out of a tier doubles that wait.
-// ?q=<tier> pins.
+// it for half a second, shed load a tier, or up to three when they take that many times too long: cap the
+// beam, coarsen the glare, then render fewer pixels. Fewer pixels show, so those tiers (SOFT on) are for a
+// machine under 50 frames a second, whatever its display could do; the last two are for a laptop's
+// integrated GPU. Eight seconds of clean frames earn a tier back; falling straight back out of a tier
+// doubles that wait. ?q=<tier> pins.
 const TIERS = [
   { rate: Infinity, lo: 0, scale: 1, field: 0.5 },
   { rate: 2.4e6, lo: 0, scale: 1, field: 0.5 },
   { rate: 2.4e6, lo: 1, scale: 1, field: 0.375 },
   { rate: 2.4e6, lo: 1, scale: 0.75, field: 0.375 },
+  { rate: 1.2e6, lo: 1, scale: 0.6, field: 0.3 },
+  { rate: 1.2e6, lo: 1, scale: 0.5, field: 0.25 },
 ]
+const SOFT = 3
 const hz = 1 / (Number(q.get('hz')) || Infinity) // ?hz=N steps the clock 1/N per frame, whatever the display does
 const pin = q.get('q')
 let tier = Math.min(TIERS.length - 1, Number(pin) || 0)
-let interval = 1 / 50, ema = interval, strain = 0, patience = 2, climbed = false, warm = 60, hard = 0
+let interval = 1 / 50, ema = interval, strain = 0, patience = 2, climbed = false, warm = 1, hard = 0
+document.addEventListener('visibilitychange', () => (warm = 0.3)) // the frame that spans a hidden tab is not load
 // A machine too slow even at the last tier is told so once, quietly, at the top of the screen; a click puts it away.
 function slow() {
   const n = Object.assign(document.createElement('p'), { className: 'slow', textContent: 'Running slowly: this site needs WebGPU and a reasonably modern desktop GPU. ×' })
   n.addEventListener('click', () => n.remove())
   document.body.append(n)
 }
-const probe = globalThis as { __tier?: number; __device?: GPUDevice } // for scripts/fps.mjs
+const probe = globalThis as { __tier?: number; __busy?: number; __device?: GPUDevice } // for scripts/fps.mjs
 const tell = () => (probe.__tier = tier)
 probe.__device = gpu.device
 tell()
+// How long the GPU takes over a frame, from being handed it to having done it. A frame can come late with the GPU
+// idle (a display held to 30 a second to spare the battery, the valley's line work on a slow CPU), and fewer pixels
+// would not bring it back; and a browser can go on handing over frames on time that the GPU is far behind with. So
+// the GPU's own time is what sheds, once it is `sure`: once it has been seen idle, which says this browser's answer
+// is worth having. Until then, as before, the frames' own.
+let busy = 0, asked = 0, sure = false
+const answer = () => ((probe.__busy = busy = (performance.now() - asked) / 1000), (sure ||= busy < 0.008), (asked = 0))
+const timed = () => asked || ((asked = performance.now()), gpu.device.queue.onSubmittedWorkDone().then(answer))
 
 function govern(dt: number) {
-  if (pin || !(dt > 0 && dt < 0.25) || warm-- > 0) return // startup and tab switches are not load
-  interval = Math.min(1 / 50, dt, interval + (dt - interval) * 0.002)
-  ema += (dt - ema) * 0.1
-  strain = Math.max(-patience, strain + (ema > interval * 1.2 ? dt : -dt / 4))
-  if (tier === TIERS.length - 1 && ema > interval * 1.5 && (hard += dt) > 4 && hard - dt <= 4) slow() // four seconds struggling at the last tier
-  if (strain > 0.5 && tier < TIERS.length - 1) tier++, (patience *= climbed ? 2 : 1), (climbed = false)
+  dt = Math.min(dt, 0.25) // (a frame a quarter second long is load like any other: a machine at 3 a second sheds too)
+  if (!(dt > 0) || (warm -= dt) > 0) return // the first second, and a tab coming back, are not load
+  interval = Math.min(1 / 50, Math.max(dt, 0.97 * interval), interval + (dt - interval) * 0.002) // (one early frame is not a faster display)
+  gpu.raster.cosmos.late = dt > 1.6 * interval || (sure && busy > interval) // the sky's bake gives way when it has cost a frame, or is about to
+  if (pin) return
+  ema += (Math.min(dt, 4 * interval) - ema) * 0.1 // (nor one hitch a slow machine)
+  const goal = Math.max(interval, tier + 1 < SOFT ? 0 : 1 / 60), last = TIERS.length - 1
+  const work = !sure ? ema : asked ? Math.max(busy, (performance.now() - asked) / 1000) : busy // (one still out has taken that long already)
+  const load = Math.max(ema, work), late = load > goal * 1.2 && work > goal * 0.8
+  strain = Math.max(-patience, strain + (late ? dt : -dt / 4))
+  if (tier === last && late && load > goal * 1.5 && (hard += dt) > 4 && hard - dt <= 4) slow() // four seconds struggling at the last tier
+  if (strain > 0.5 && tier < last) (tier = Math.min(last, tier + (climbed ? 1 : Math.min(3, Math.floor(load / goal))), load > 1.2 / 60 ? last : SOFT - 1)), (patience *= climbed ? 2 : 1), (climbed = false)
   else if (strain <= -patience && tier > 0) tier--, (climbed = true)
   else return
   strain = 0, (ema = interval), tell() // judge the new tier on its own frames
@@ -186,6 +206,7 @@ function tick(now: number) {
   Object.assign(look, LOOK, frame.look)
   beam.frame(frame.ch, t - dt, dt)
   gpu.draw(beam, view.a, dt, look, frame.field, dpr, frame.drops, tier)
+  timed()
 
   if (on) for (let i = 0; i < space.length; i += 3) audio.place(i / 3, space[i], space[i + 1], space[i + 2])
   if (on) audio.feed(t, voice) // the voice is a function of time: it plays this frame's scene ahead

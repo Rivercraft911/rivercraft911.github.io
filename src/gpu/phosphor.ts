@@ -118,16 +118,22 @@ export class Phosphor {
     const d = this.device
     const tex = (w: number, h: number) =>
       d.createTexture({ size: [Math.max(1, w), Math.max(1, h)], format: FLOAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
+    const group = (p: GPURenderPipeline, i: number, entries: GPUBindingResource[]) =>
+      d.createBindGroup({ layout: p.getBindGroupLayout(i), entries: entries.map((resource, binding) => ({ binding, resource })) })
     if (this.acc?.width !== w || this.acc.height !== h) {
-      this.acc?.destroy()
+      const old = this.acc
       this.acc = tex(w, h)
-      this.fresh = true
+      this.fresh = !old
+      if (old) { // the glow so far goes across at the new size: a change of tier, or of the window, is not a blink
+        const enc = d.createCommandEncoder(), p = enc.beginRenderPass({ colorAttachments: [{ view: this.acc.createView(), loadOp: 'clear', storeOp: 'store' }] })
+        p.setPipeline(this.down), p.setBindGroup(0, group(this.down, 0, [old.createView(), this.smp])), p.draw(3), p.end()
+        d.queue.submit([enc.finish()])
+        old.destroy()
+      }
     }
     this.chain.forEach((t) => t.destroy())
     this.chain = Array.from({ length: LEVELS - lo }, (_, i) => tex(w >> (i + 1 + lo), h >> (i + 1 + lo)))
     this.views = [this.acc, ...this.chain].map((t) => t.createView())
-    const group = (p: GPURenderPipeline, i: number, entries: GPUBindingResource[]) =>
-      d.createBindGroup({ layout: p.getBindGroupLayout(i), entries: entries.map((resource, binding) => ({ binding, resource })) })
     const v = this.views
     this.groups = {
       down: this.chain.map((_, i) => group(this.down, 0, [v[i], this.smp])),
