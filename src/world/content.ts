@@ -2,7 +2,7 @@
 // and READMEs; anything unsure is listed in a `todo`, which is River's to settle and is never shown.
 import { LIVE, PROJECTS, type Project } from '../band/projects'
 
-export type Work = Pick<Project, 'slug' | 'title' | 'remarkable' | 'years' | 'numbers' | 'body' | 'media' | 'proof' | 'boards' | 'links' | 'todo'>
+export type Work = Pick<Project, 'slug' | 'title' | 'remarkable' | 'years' | 'numbers' | 'body' | 'media' | 'proof' | 'boards' | 'sections' | 'links' | 'todo'>
 
 const GH = 'https://github.com/Rivercraft911/'
 const RAW = 'https://raw.githubusercontent.com/Rivercraft911/'
@@ -71,7 +71,7 @@ export const ORDER: Entry[] = [
     see: 'A 10 cm cube in orbit, four lenses on it, slewing to look at a place below. As the body turns one way its reaction wheel spins up the other, 1 047 rpm for every 1°/s: both carry 86.6 µN·m·s on the 0.00496 kg·m² axis (Finertia’s own numbers). Two 190° fisheye views back to back close into one sphere around it, with a 10° overlap at each seam.',
   },
   {
-    slug: 'pigeon-vision', now: true, status: 'carrier released for fab, Yapogee S3 routed; flies at IREC', proof: '2.4 h of live video, 5 725 408 frames, 0 errors',
+    slug: 'pigeon-vision', now: true, status: 'carrier built and running both cameras, Yapogee S3 routed; flies at IREC', proof: '2.4 h of live video, 5 725 408 frames, 0 errors',
     see: 'The rocket goes up inside its own sphere of sight, two fisheye cones back to back, and its video comes down to the pad as a 9.6 MHz-wide hump at 1.28 GHz (8 Msym/s × (1 + 0.20)). On the board, the S3’s 2.42 GHz meets the 3.70 GHz LO and leaves at the difference, 1.28 GHz, mirrored, which is why the I/Q go out conjugated.',
   },
   {
@@ -214,16 +214,29 @@ const NEW: Work[] = [
     ],
     body: [
       'esp-dvbs2, in flight. A $5 ESP32-S3 rides Stanford SSI’s IREC rocket and downlinks live video straight out of its Wi-Fi radio. Two back-to-back fisheye cameras feed a CM5, which encodes both into one transport stream and clocks it into the S3; on the ground, the two views stitch into a full 360° sphere.',
-      'I designed both boards. On Yapogee S3, the S3’s 2.42 GHz carrier is mixed down to 1.28 GHz by an RFFC5072A; because the 3.70 GHz LO sits above the signal, the I/Q outputs are conjugated to undo the spectral inversion. Around it sits the 6-layer, 144.78 mm carrier holding the CM5, both cameras, power, and sensors.',
-      'End-to-end S3-to-S3 links through coax and 30 dB of attenuation have run 2.4 hours continuously—5 725 408 frames with zero errors at 30 fps from both cameras. The carrier is out for fab and Yapogee S3 is routed; bring-up is next.',
+      'End-to-end S3-to-S3 links through coax and 30 dB of attenuation have run 2.4 hours continuously—5 725 408 frames with zero errors at 30 fps from both cameras. I designed both boards: the carrier is built and running both cameras on the bench, and Yapogee S3 is routed.',
     ],
     proof: [LIVE],
-    boards: ['pigeon-carrier', 'yapogee-s3'],
     media: [
-      { src: `${import.meta.env.BASE_URL}media/pigeon-vision/carrier-on.jpg`, alt: 'The carrier, Rev 1.1, powered up on the bench on top of its tube, the CM5 under its fan', size: [1600, 1200] },
-      { src: `${import.meta.env.BASE_URL}media/pigeon-vision/in-tube.jpg`, alt: 'Inside the tube: the two cameras on opposite walls, looking outward, their ribbon cables running to the carrier', size: [1200, 1600] },
+      { src: `${import.meta.env.BASE_URL}media/pigeon-vision/tube.mp4`, poster: `${import.meta.env.BASE_URL}media/pigeon-vision/tube.jpg`, video: true, size: [960, 540], alt: 'The 360° view in the PigeonVision viewer on a laptop, then the carrier and both cameras running in the tube beside it' },
       { src: `${import.meta.env.BASE_URL}media/pigeon-vision/frame.jpg`, alt: 'What the two cameras see from the bench: each fisheye above, and both stitched into one 360° view below', size: [1548, 1356] },
       { src: `${RAW}esp-dvbs2/main/examples/live-video/bench.jpg`, alt: 'The live-video bench: the transmitting S3 by the cameras, coax and attenuator, the receiving S3 and its W5500' },
+    ],
+    sections: [
+      {
+        title: 'Carrier',
+        body: ['The 6-layer, 144.78 mm board everything mounts to: it holds the CM5, both cameras, power, and sensors. Rev 1.1 is built and running both cameras on the bench.'],
+        boards: ['pigeon-carrier'],
+        media: [
+          { src: `${import.meta.env.BASE_URL}media/pigeon-vision/carrier-on.jpg`, alt: 'The carrier, Rev 1.1, powered up on the bench on top of its tube, the CM5 under its fan', size: [1600, 1200] },
+          { src: `${import.meta.env.BASE_URL}media/pigeon-vision/in-tube.jpg`, alt: 'Inside the tube: the two cameras on opposite walls, looking outward, their ribbon cables running to the carrier', size: [1200, 1600] },
+        ],
+      },
+      {
+        title: 'Yapogee S3',
+        body: ['The downlink radio. The S3’s 2.42 GHz carrier is mixed down to 1.28 GHz by an RFFC5072A; because the 3.70 GHz LO sits above the signal, the I/Q outputs are conjugated to undo the spectral inversion. The board is routed.'],
+        boards: ['yapogee-s3'],
+      },
     ],
     links: [
       ['source', 'https://github.com/stanford-ssi/PigeonVision'],

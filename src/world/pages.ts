@@ -97,6 +97,7 @@ function article(w: Work) {
   if (w.numbers.length) a.append(el('dl', {}, ...w.numbers.flatMap(([d, v]) => [el('dt', {}, d), el('dd', {}, tie(v))])))
   a.append(...w.body.map((b) => el('p', {}, tie(b))))
   a.append(...w.media.map((m) => figure(m)))
+  for (const s of w.sections ?? []) a.append(el('h3', {}, s.title), ...s.body.map((b) => el('p', {}, tie(b))), ...(s.boards ?? []).map(face), ...(s.media ?? []).map((m) => figure(m)))
   return a
 }
 const sheets = PLACES.map((_, k) => {

@@ -10,6 +10,8 @@ export type Part =
   | { k: 'band'; lo: number; hi: number; p: number }
 
 export type Media = { src: string; alt: string; video?: boolean; poster?: string; size?: [w: number, h: number] }
+// A part of a project worth its own few lines: a heading, the words, River's boards in it, its pictures.
+export type Section = { title: string; body: string[]; boards?: string[]; media?: Media[] }
 
 export type Project = {
   slug: string
@@ -25,6 +27,7 @@ export type Project = {
   media: Media[]
   proof?: Media[] // what shows it working, first on its page and large
   boards?: string[] // River's boards in it (world/content.ts BOARDS): both faces, and the schematic
+  sections?: Section[] // after everything else, each under its own heading
   links: [string, string][]
   demo?: 'esp' | 'yapogee' | 'ulam' | 'raster' | 'scope' | 'walk'
   log: [number, number][] // [week since 2024-10-28, commits]: the waterfall
