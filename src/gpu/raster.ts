@@ -43,6 +43,7 @@ export class Raster {
   private light!: GPURenderPipeline
   private halfPipe!: GPURenderPipeline
   private half?: GPUTexture // the scene at half size, for the lens
+  private halfView?: GPUTextureView
   private halfGroup?: GPUBindGroup
   private cell!: GPURenderPipeline
   private text!: GPURenderPipeline
@@ -174,7 +175,7 @@ export class Raster {
       this.tex = tex(fw, fh, FLOAT)
       this.dist = tex(fw, fh, 'r32float')
       this.solidView = null
-      this.cells = tex(Math.max(1, cols), Math.max(1, rows), 'rgba32float')
+      this.cells = tex(cols, rows, 'rgba32float')
       const group = (p: GPURenderPipeline, e: [number, GPUBindingResource][]) =>
         d.createBindGroup({ layout: p.getBindGroupLayout(0), entries: e.map(([binding, resource]) => ({ binding, resource })) })
       const u = { buffer: this.u }, s = this.smp, v = (this.views[0] = this.tex.createView())
@@ -207,7 +208,7 @@ export class Raster {
     uf[8] = ink[0], uf[9] = ink[1], uf[10] = ink[2], uf[11] = gain * f.k
     uf[12] = TILE[0], uf[13] = TILE[1], uf[14] = ATLAS_COLS, uf[15] = this.chars.length
     uf[16] = f.lift ?? 2, uf[17] = 0.2, uf[18] = fine
-    uf[19] = f.solids?.focus ?? 1, uf[20] = text ? 0 : (f.solids?.aperture ?? 0), uf[21] = (this.turn = (this.turn + 2.3999632 * 0.618) % 6.2831853), uf[22] = f.tint ?? 0
+    uf[19] = f.solids?.focus ?? 1, uf[20] = text ? 0 : ((f.solids?.aperture ?? 0) * dpr) / 2, uf[21] = (this.turn = (this.turn + 2.3999632 * 0.618) % 6.2831853), uf[22] = f.tint ?? 0
     d.queue.writeBuffer(this.u, 0, uf)
 
     sweep(f, this.views[0], this.views[2], fw, fh, aspect)
@@ -219,6 +220,7 @@ export class Raster {
       if (this.half?.width !== Math.max(1, w >> 1) || this.half.height !== Math.max(1, h >> 1)) {
         this.half?.destroy()
         this.half = d.createTexture({ size: [Math.max(1, w >> 1), Math.max(1, h >> 1)], format: FLOAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
+        this.halfView = this.half.createView()
         this.solidView = null
       }
       const shade = this.mesh.ground ?? this.none
@@ -235,14 +237,14 @@ export class Raster {
           { binding: 10, resource: shade },
         ]
         this.halfGroup = d.createBindGroup({ layout: this.halfPipe.getBindGroupLayout(0), entries: scene })
-        this.groups[0] = d.createBindGroup({ layout: this.light.getBindGroupLayout(0), entries: [...scene, { binding: 9, resource: this.half.createView() }] })
+        this.groups[0] = d.createBindGroup({ layout: this.light.getBindGroupLayout(0), entries: [...scene, { binding: 9, resource: this.halfView! }] })
       }
-      if (uf[20] > 0) pass(this.half.createView(), this.halfPipe, this.halfGroup!) // the lens is open: its taps' scene
+      if (uf[20] > 0) pass(this.halfView!, this.halfPipe, this.halfGroup!) // the lens is open: its taps' scene
     }
     if (!text) return
     if (this.mesh.view !== this.solidView) {
       const sv = (this.solidView = this.mesh.view) ?? this.blank.createView()
-      const e: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer: this.u } }, { binding: 2, resource: this.views[0] }, { binding: 5, resource: { buffer: this.glyph } }, { binding: 6, resource: sv }]
+      const e: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer: this.u } }, { binding: 1, resource: this.smp }, { binding: 2, resource: this.views[0] }, { binding: 5, resource: { buffer: this.glyph } }, { binding: 6, resource: sv }]
       this.groups[1] = d.createBindGroup({ layout: this.cell.getBindGroupLayout(0), entries: e })
     }
     pass(this.views[1], this.cell, this.groups[1])

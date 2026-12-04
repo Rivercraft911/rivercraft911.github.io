@@ -414,7 +414,8 @@ export function paint(f: Frame, pose: Pose, t: number, dt: number, focus: number
   // the lens: on the place, at the camera's distance, opening like a macro lens's as the camera comes close
   const fd = Math.hypot(at[0] - E[0], at[1] - E[1], at[2] - E[2])
   solids.focus = ctx.fd = fd
-  solids.aperture = ctx.blur = p[36] = lens * clamp(0.12 / fd, 0, 1) * 26 // (and the stars know it: planet.wgsl)
+  solids.aperture = p[36] = lens * clamp(0.12 / fd, 0, 1) * 26 // (and the stars know it: planet.wgsl)
+  ctx.blur = (solids.aperture * devicePixelRatio) / 2 // in this screen's pixels, as ctx.ppr is
   ctx.ppr = 0.5 * p[3] * innerHeight * devicePixelRatio
   // River's hardware, and the sun on it
   ctx.t = t, ctx.dt = dt, ctx.f = f, ctx.focus = focus

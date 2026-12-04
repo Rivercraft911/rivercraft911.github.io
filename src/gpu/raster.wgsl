@@ -13,7 +13,7 @@ struct R {
   n: f32,      // glyphs
   lift: f32,   // scene light to coverage
   dim: f32,    // how dark a glyph may get in a dark cell
-  fine: f32,   // the field's pixels across a grid step of a cell
+  fine: f32,   // the field's pixels across a grid step of a cell (the raster's own business now: nothing here reads it)
   focus: f32,  // the lens: where it is focused, world units
   aper: f32,   // its blur at infinity, px (0: a pinhole)
   spin: f32,   // this frame's turn of the lens's sampling pattern
@@ -51,7 +51,10 @@ fn at(px: vec2f) -> vec4f {
   let S = vec2f(textureDimensions(shade));
   let g = textureSampleLevel(shade, smp, clamp(q / r.res, 0.5 / S, 1.0 - 0.5 / S), 0.0);
   let lit = select(vec3f(1.0), g.rgb / g.a, g.a > 0.02);
-  return vec4f(textureSampleLevel(src, smp, q / r.res, 0.0).rgb * lit * (1.0 - m.a) + m.rgb, d);
+  // (a number, and no more than a half float holds: past that the half-size scene would keep it as infinity, and the
+  // lens, which weighs its taps, would make of one such texel a NaN over its whole reach: a dark disc)
+  let c = textureSampleLevel(src, smp, q / r.res, 0.0).rgb * lit * (1.0 - m.a) + m.rgb;
+  return vec4f(select(vec3f(0.0), clamp(c, vec3f(0.0), vec3f(6e4)), (bitcast<vec3u>(c) & vec3u(0x7fffffffu)) <= vec3u(0x7f800000u)), d);
 }
 
 // A thin lens's circle of confusion, px: zero at the focus, the full aperture at infinity.
@@ -103,24 +106,23 @@ fn land(c: vec3f) -> vec4f {
   return land(acc.rgb / acc.a * r.gain);
 }
 
-// One fragment per cell. The field was rendered at 6 × 10 pixels a cell (each fine × fine): the cell's shape, as the ink it
-// asks for (light saturates into coverage), each sample raised to a power over the cell's darkest-to-
+// One fragment per cell. The field was rendered at 6 × 10 pixels a cell, each `fine` across: the cell's shape, as the
+// ink it asks for (light saturates into coverage), each sample raised to a power over the cell's darkest-to-
 // brightest so an edge reads as an edge. The glyph whose ink over the same grid is nearest wins, so dim
-// light prints sparse glyphs and bright light dense ones, each shaped like what it covers.
+// light prints sparse glyphs and bright light dense ones, each shaped like what it covers. (One filtered tap at the
+// middle of each sixtieth: at fine 1 its own pixel, at 2 the mean of its four, at ½ what lies between two.)
 const SHARP = 1.8;
 @fragment fn cellFS(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-  let m = i32(r.fine);
-  let c = vec2i(floor(pos.xy)) * vec2i(6, 10) * m;
   var d: array<vec4f, 15>;
   var hi = 0.0;
+  let e = 0.5 / vec2f(textureDimensions(src)); // (the sampler wraps: the screen's edge is not its other edge)
   for (var i = 0; i < 60; i++) {
-    var s = vec4f(0.0);
-    for (var j = 0; j < m * m; j++) { s += textureLoad(src, c + vec2i(i % 6, i / 6) * m + vec2i(j % m, j / m), 0); }
-    s /= f32(m * m);
+    let at = floor(pos.xy) + (vec2f(f32(i % 6), f32(i / 6)) + 0.5) / vec2f(6.0, 10.0);
+    var s = textureSampleLevel(src, smp, clamp(at / r.grid, e, 1.0 - e), 0.0);
     // a solid thing standing in front of the field is read out too, over the same sixtieth of the cell
-    let o = textureLoad(solids, vec2i(r.off + (floor(pos.xy) + (vec2f(f32(i % 6), f32(i / 6)) + 0.5) / vec2f(6.0, 10.0)) * r.cell), 0);
+    let o = textureLoad(solids, vec2i(r.off + at * r.cell), 0);
     s = vec4f(s.rgb * (1.0 - o.a) + o.rgb, max(s.a, o.a));
-    let v = (1.0 - exp(-r.lift * dot(s.rgb, Y))) * s.a; // only the text part of it asks for ink
+    let v = max((1.0 - exp(-r.lift * dot(s.rgb, Y))) * s.a, 0.0); // only the text part of it asks for ink (never less than none: pow below would make NaN of it)
     d[i / 4][i % 4] = v;
     hi = max(hi, v);
   }

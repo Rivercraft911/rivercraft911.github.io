@@ -28,7 +28,7 @@ export type Solids = {
   shadow?: ArrayLike<number> // the sphere (centre, radius) of what casts shadows; none, no shadows
   ground?: ArrayLike<number> // the sphere (centre, radius) it all stands on, for the traced light; none, no ground
   focus?: number // the lens: the distance it is focused at, world units
-  aperture?: number // and its blur at infinity, px; 0 or none, a pinhole (raster.wgsl does the blur)
+  aperture?: number // and its blur at infinity, px of a screen with two to the CSS pixel (raster.ts scales it to this one's); 0 or none, a pinhole
 }
 
 const STRIDE = 32 // position, normal (f32 × 3 each), colour and (metal, rough, lamp) as unorm8 × 4
