@@ -230,13 +230,10 @@ function build(vb: ArrayBuffer, n: number, solid: number) {
     if (m < 0) (nu[o + 3] = s), (nu[o + 7] = e - s)
     else (nu[o + 3] = used), (nu[o + 7] = 0), todo.push(used++, s, e, m)
   }
-  // the root: its split, or one leaf beside a box no ray enters
+  // the root: its split, or one leaf, given twice (a child that is no leaf is a node, and there is none to name)
   const m0 = split(0, n)
-  if (m0 < 0) {
-    child(0, 0, 0, n)
-    nf.fill(1e30, 8, 11), nf.fill(1e30, 12, 15) // a point no ray reaches
-    todo.length = 0
-  } else todo[3] = m0
+  if (m0 < 0) child(0, 0, 0, n), child(0, 1, 0, n), (todo.length = 0)
+  else todo[3] = m0
   while (todo.length) {
     const m = todo.pop()!, e = todo.pop()!, s = todo.pop()!, at = todo.pop()!
     child(at, 0, s, m), child(at, 1, m, e)
