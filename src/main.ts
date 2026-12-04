@@ -99,6 +99,7 @@ function power() {
 }
 
 addEventListener('pointerdown', power)
+addEventListener('keyup', () => on && power()) // a key is a gesture too, and the world keeps its own from the handler below
 
 // The way out, for whoever has somewhere to be: straight to the planet, past everything before it.
 const out = scenes.length > 1 && scenes.at(-1) === planet ? timeline.starts[scenes.length - 1] : 0
@@ -124,8 +125,10 @@ if (q.has('rec')) {
 }
 addEventListener('pointermove', (e) => ((input.x = (2 * e.clientX) / innerWidth - 1), (input.y = 1 - (2 * e.clientY) / innerHeight)))
 addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return // the browser's own
   if (!on) return power()
   const k = e.key
+  if (k === ' ' && (e.target as Element).closest?.('a, button')) return // space on a link or a button presses it
   if (k === ' ') speed = speed ? 0 : 1
   else if (k === 'ArrowRight') t += 5
   else if (k === 'ArrowLeft') t = Math.max(0, t - 5)

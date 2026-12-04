@@ -134,11 +134,11 @@ export class Audio {
     // a context the browser has suspended or interrupted (a hidden tab, the output device changing) is woken by the next
     // gesture or return to the page, and plays on from now, not from what queued up while it slept
     const wake = () => ctx.state !== 'running' && ctx.resume().then(() => (this.t = NaN), () => {})
-    for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake)
+    for (const e of ['pointerdown', 'keydown', 'keyup']) addEventListener(e, wake)
     document.addEventListener('visibilitychange', () => document.hidden || wake())
     ctx.addEventListener('statechange', wake)
     const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 16_000 })
-    this.gain = new GainNode(ctx, { gain: GAIN })
+    this.gain = new GainNode(ctx, { gain: this.muted ? 0 : GAIN }) // (m may come before the first gesture)
     this.node.connect(lp, 0).connect(this.gain).connect(ctx.destination)
     for (let i = BED; i < VOICES; i++) {
       const p = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1, positionZ: -1 })

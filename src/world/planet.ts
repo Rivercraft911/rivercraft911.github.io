@@ -246,17 +246,18 @@ for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown'])
 
 // ---- the pointer ---------------------------------------------------------------------------------------------
 let grabbed = -1e9 // when the visitor last took the camera (a drag or the wheel)
-let active = false, lastSeen = 0, lastBuild = 0, dragging = false, moved = 0, px = 0, py = 0, idle = 0, hover = -1
+let active = false, lastSeen = 0, lastBuild = 0, dragging = false, finger = -1, moved = 0, px = 0, py = 0, idle = 0, hover = -1
 let clickAt: [number, number] | null = null
 const canvas = document.querySelector('canvas')!
 canvas.addEventListener('pointerdown', (e) => {
   if (!active) return
-  dragging = true, moved = 0, px = e.clientX, py = e.clientY
+  dragging = true, finger = e.pointerId, moved = 0, px = e.clientX, py = e.clientY
   canvas.setPointerCapture(e.pointerId)
 })
 addEventListener('pointermove', (e) => {
   if (!active) return
   if (!dragging) return void (hover = pick(e.clientX, e.clientY))
+  if (e.pointerId !== finger) return // a second finger on the glass does not tug the first one's drag about
   const dx = e.clientX - px, dy = e.clientY - py, k = 2.6 / innerHeight
   px = e.clientX, py = e.clientY
   moved += Math.abs(dx) + Math.abs(dy)
@@ -265,17 +266,18 @@ addEventListener('pointermove', (e) => {
   idle = 0, grabbed = performance.now()
 })
 addEventListener('pointerup', (e) => {
-  if (!active || !dragging) return
+  if (!active || !dragging || e.pointerId !== finger) return
   dragging = false
   if (moved < 6) clickAt = [e.clientX, e.clientY]
 })
+addEventListener('pointercancel', () => (dragging = false)) // the browser took the gesture for its own
 addEventListener('wheel', (e) => {
   if (!active) return
   want.d = clamp(want.d * Math.exp(e.deltaY * 0.0012), focus < 0 ? 1.25 : 0.004, focus < 0 ? 9 : 1.2) // (a place's close-ups sit near 0.005)
   idle = 0, grabbed = performance.now()
 }, { passive: true })
 addEventListener('keydown', (e) => {
-  if (!active) return
+  if (!active || e.metaKey || e.ctrlKey || e.altKey) return // (⌘1 is the browser's first tab, not the first place)
   const n = PLACES.length + 1
   if (e.key === ' ' && within(e.target)) return void e.stopImmediatePropagation() // space scrolls the page, not pause
   if (e.key === 'Escape' && focus >= 0) go(-1, lastBuild)
