@@ -866,11 +866,11 @@ fn ground(p: vec3f, rd: vec3f, L: vec3f, t: f32, near: f32) -> vec3f {
     let s2 = 0.003 + 0.00512 * U;
     let H = normalize(L - rd);
     let c2 = max(dot(m, H) * dot(m, H), 1e-4);
-    let F = 0.02 + 0.98 * pow(1.0 - max(dot(-rd, H), 0.0), 5.0);
+    let F = 0.02 + 0.98 * pow(1.0 - clamp(dot(-rd, H), 0.0, 1.0), 5.0); // (cosines held to 1, as mesh.wgsl's: a hair past it and pow is NaN on D3D)
     let glint = F * exp(-(1.0 - c2) / (c2 * s2)) / (PI * s2 * 4.0 * cv * c2 * c2) * step(0.0, mu);
     var alb = mix(vec3f(0.004, 0.02, 0.05), vec3f(0.42, 0.38, 0.27), exp(c.x * vec3f(500.0, 70.0, 25.0)));
     alb = mix(alb, vec3f(0.6), min(2.95e-6 * pow(U, 3.52), 0.4));
-    let Fv = 0.02 + 0.98 * pow(1.0 - cv, 5.0);
+    let Fv = 0.02 + 0.98 * pow(1.0 - min(cv, 1.0), 5.0);
     col = alb * (sun * max(mu, 0.0) + sky) / PI + sun * glint + Fv * sky / PI;
     // at the pole, in the storm's eye, the well (above): what is down it, and its light lying on the water round its mouth
     let bore = length(p.xz) / WA;
@@ -923,7 +923,8 @@ fn ground(p: vec3f, rd: vec3f, L: vec3f, t: f32, near: f32) -> vec3f {
     let xy = vec2f(dot(m, cross(up, c)), dot(m, up)) / -sq.w;
     let edge = max(abs(xy.x), abs(xy.y));
     if (dot(m, c) > 0.9 && edge < 1.1) {
-      let line = exp(-pow((edge - 1.0) * -sq.w / 3e-4, 2.0));
+      let off = (edge - 1.0) * -sq.w / 3e-4; // (squared by hand: D3D works pow out as exp2(y log2 x), NaN of a negative base, as this is inside the square)
+      let line = exp(-off * off);
       col = col * (1.0 + 0.3 * step(edge, 1.0) + 1.2 * line) + vec3f(0.4, 0.6, 0.8) * 0.15 * line;
     }
   }
@@ -947,7 +948,7 @@ fn aurora(ro: vec3f, rd: vec3f, b: f32, L: vec3f) -> vec3f {
     let B = dot(ro, g) * dot(rd, g) - c0 * c0 * dot(ro, rd);
     let C = dot(ro, g) * dot(ro, g) - c0 * c0 * dot(ro, ro);
     let h = B * B - A * C;
-    if (h < 0.0) { continue; }
+    if (h < 0.0 || abs(A) < 1e-9) { continue; } // (a ray along the cone itself never crosses it, and would divide by nothing)
     for (var k = 0; k < 2; k++) {
       var t = (-B + select(-1.0, 1.0, k == 0) * sqrt(h)) / A;
       var p = ro + rd * t;
@@ -968,7 +969,7 @@ fn aurora(ro: vec3f, rd: vec3f, b: f32, L: vec3f) -> vec3f {
   let t = select(sh.x, sh.y, sh.x < 0.0);
   if (t > 0.0 && t < b) {
     let p = (ro + rd * t) / 1.02;
-    let w = (acos(abs(dot(p, g))) - 0.385) / 0.06;
+    let w = (acos(min(abs(dot(p, g)), 1.0)) - 0.385) / 0.06;
     c += vec3f(0.3, 1.0, 0.5) * 0.0012 * exp(-w * w) * smoothstep(0.12, -0.12, dot(p, L));
   }
   return c * lvl * 70.0; // faint, as from orbit it is: a veil over the night, not a lamp
@@ -981,8 +982,7 @@ fn aurora(ro: vec3f, rd: vec3f, b: f32, L: vec3f) -> vec3f {
 // the pixel. The galaxy: its disc edge-on, the bulge, the dust lanes across them. And the dust of this sun's own
 // planets, in their plane, lit by it: the zodiacal light, brightening toward the sun without end (near it, it is the
 // corona), and opposite the sun the gegenschein, where every grain is seen full.
-const GAL = vec3f(0.47, 0.395, -0.789);  // the galaxy's pole, and its middle
-const GC = vec3f(0.696, 0.383, 0.607);
+const GAL = vec3f(0.47, 0.395, -0.789);  // the galaxy's pole
 fn hash(v: vec3u) -> vec3f {
   var x = v * vec3u(1664525u) + vec3u(1013904223u);
   x.x += x.y * x.z; x.y += x.z * x.x; x.z += x.x * x.y;
@@ -997,15 +997,10 @@ fn beyond(rd: vec3f, L: vec3f) -> vec3f {
   let sl = vec2f(dot(L, e1), dot(L, ax));
   // the galaxy
   let gb = dot(d, GAL);
-  let gl = dot(d, GC);
   var lane = 0.0;
   var c = vec3f(0.0);
-  if (abs(gb) < 0.45) {
-    let bulge = exp(-(1.0 - gl) / 0.05 - gb * gb / 0.02);
-    lane = smoothstep(0.35, 0.75, 0.6 * noise(d * 7.0 + 3.0) + 0.4 * noise(d * 19.0)) * exp(-gb * gb / 0.006);
-    let disc = (0.3 * exp(-gb * gb / 0.06) + exp(-gb * gb / 0.012) * (0.5 + noise(d * 11.0 + 20.0))) * (0.6 + 0.4 * gl);
-    _ = disc; _ = bulge; // the galaxy's glow is the cosmos's now (cosmos.wgsl); only its dust lanes still thin the stars
-  }
+  // (the galaxy's glow is the cosmos's now (cosmos.wgsl); only its dust lanes still thin the stars)
+  if (abs(gb) < 0.45) { lane = smoothstep(0.35, 0.75, 0.6 * noise(d * 7.0 + 3.0) + 0.4 * noise(d * 19.0)) * exp(-gb * gb / 0.006); }
   // the stars
   let ad = abs(d);
   var f = vec3f(d.yz / d.x, select(0.0, 1.0, d.x < 0.0));

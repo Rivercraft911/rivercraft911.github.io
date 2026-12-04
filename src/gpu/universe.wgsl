@@ -57,7 +57,7 @@ const GP = vec3f(0.47, 0.395, -0.789);
 const R0 = 8.2;
 fn arms(R: f32, th: f32, lag: f32) -> f32 {
   let ph = th - log(max(R, 0.3)) / 0.21 + lag; // pitch 12°
-  return pow(0.5 + 0.5 * cos(4.0 * ph), 6.0);
+  return pow(max(0.5 + 0.5 * cos(4.0 * ph), 0.0), 6.0); // (never a negative base, should a cosine round past −1: baked, a NaN is there for good)
 }
 fn galaxy(rd: vec3f) -> vec4f {
   let d = vec3f(dot(rd, GC), dot(rd, cross(GP, GC)), dot(rd, GP));
@@ -264,8 +264,8 @@ fn starlight(r: Ray, a: f32, b: f32, n: i32) -> Glow {
     let R = length(p.xy);
     let ph = atan2(p.y, p.x) - log(max(R, 0.2)) / 0.42; // pitch 23°
     let cl = fbm(p * vec3f(5.0, 5.0, 9.0), 4);
-    let arm = pow(0.5 + 0.5 * cos(2.0 * ph + 0.7 * cl), 6.0) * smoothstep(1.0, 1.8, R);
-    let lane = pow(0.5 + 0.5 * cos(2.0 * ph + 0.55 + 0.7 * cl), 14.0) * smoothstep(1.0, 1.6, R);
+    let arm = pow(max(0.5 + 0.5 * cos(2.0 * ph + 0.7 * cl), 0.0), 6.0) * smoothstep(1.0, 1.8, R);
+    let lane = pow(max(0.5 + 0.5 * cos(2.0 * ph + 0.55 + 0.7 * cl), 0.0), 14.0) * smoothstep(1.0, 1.6, R);
     let disc = exp(-R / 2.2) * exp(-abs(p.z) / 0.07) * smoothstep(4.7, 3.2, R);
     let j = (vec3f(1.0, 0.82, 0.65) * 0.09 + vec3f(0.55, 0.72, 1.0) * arm * (1.0 + 6.0 * cl * cl) * 1.8 + vec3f(1.0, 0.22, 0.45) * arm * pow(cl, 6.0) * 45.0) * disc
           + vec3f(1.0, 0.86, 0.66) * exp(-length(p * vec3f(1.0, 1.0, 1.6)) / 0.4) * 1.0; // the bulge
@@ -516,7 +516,7 @@ fn mengerGalaxy(v: vec3f) -> vec4f {
   let R = length(g.xy);
   let ph = atan2(g.y, g.x) - log(max(R, 0.15)) / 0.35;
   let cl = fbm(vec3f(g.xy * 3.0, 1.0), 4);
-  let arm = pow(0.5 + 0.5 * cos(2.0 * ph + 0.8 * cl), 5.0) * smoothstep(0.3, 0.8, R);
+  let arm = pow(max(0.5 + 0.5 * cos(2.0 * ph + 0.8 * cl), 0.0), 5.0) * smoothstep(0.3, 0.8, R);
   let back = (vec3f(1.0, 0.85, 0.62) * exp(-R / 0.35) * 2.5 + vec3f(0.5, 0.7, 1.0) * arm * exp(-R / 1.4) * (0.6 + cl) + vec3f(1.0, 0.25, 0.45) * arm * pow(cl, 5.0) * 6.0) * smoothstep(2.6, 1.6, R);
   // the sponge, a box ±1, its axis along the eye's (the tilt undone), turned about it, and a breath off it
   let ct = cos(0.3);
@@ -660,12 +660,15 @@ var<private> px: f32; // a texel's width, in radians
     // a rotated grid of four samples (its first two a pair), or the middle
     let o = select(vec2f(0.0), vec2f(array<vec2f, 4>(vec2f(-0.125, -0.375), vec2f(0.125, 0.375), vec2f(0.375, -0.125), vec2f(-0.375, 0.125))[i & 3]), n > 1);
     let uv = (pos.xy + o) / B.size * 2.0 - 1.0;
+    var s: vec4f;
     if (B.kind == 0.0) {
-      acc += sky(normalize(face(k, uv.x, uv.y)));
+      s = sky(normalize(face(k, uv.x, uv.y)));
     } else {
       // (and whatever a marvel has left at its patch's edge fades before it, so no edge is ever seen)
-      acc += marvel(k, normalize(vec3f(uv.x * MARVEL[k].x.w, -uv.y * MARVEL[k].x.w, 1.0))) * smoothstep(1.0, 0.8, max(abs(uv.x), abs(uv.y)));
+      s = marvel(k, normalize(vec3f(uv.x * MARVEL[k].x.w, -uv.y * MARVEL[k].x.w, 1.0))) * smoothstep(1.0, 0.8, max(abs(uv.x), abs(uv.y)));
     }
+    // (what is baked stays for good: a sample that is not a number is left out, not let blacken its texel)
+    acc += select(vec4f(0.0), s, all((bitcast<vec4u>(s) & vec4u(0x7f800000u)) != vec4u(0x7f800000u)));
   }
   acc /= f32(n);
   // stored as 1 − e^(−light / COSMOS): light itself where it is faint, and no ceiling to clip at (fields/cosmos.wgsl)

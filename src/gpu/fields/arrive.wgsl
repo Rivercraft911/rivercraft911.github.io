@@ -293,10 +293,10 @@ fn sea(o: vec3f, rd: vec3f, L: vec3f, depth: f32) -> vec3f {
   let s2 = 0.003 + 0.00512 * (5.0 + 4.0 * noise(m * 80.0));
   let H = normalize(L - rd);
   let c2 = max(dot(m, H) * dot(m, H), 1e-4); // (a half-vector along the horizon: no glint, and no 0/0)
-  let F = 0.02 + 0.98 * pow(1.0 - max(dot(-rd, H), 0.0), 5.0);
+  let F = 0.02 + 0.98 * pow(1.0 - clamp(dot(-rd, H), 0.0, 1.0), 5.0); // (cosines held to 1: a hair past it and pow is NaN on D3D)
   let glint = F * exp(-(1.0 - c2) / (c2 * s2)) / (PI * s2 * 4.0 * cv * c2 * c2) * step(0.0, mu);
   let alb = mix(vec3f(0.004, 0.02, 0.05), vec3f(0.42, 0.38, 0.27), exp(depth * vec3f(500.0, 70.0, 25.0)));
-  return alb * (sun * max(mu, 0.0) + sky) / PI + sun * glint + (0.02 + 0.98 * pow(1.0 - cv, 5.0)) * sky / PI;
+  return alb * (sun * max(mu, 0.0) + sky) / PI + sun * glint + (0.02 + 0.98 * pow(1.0 - min(cv, 1.0), 5.0)) * sky / PI;
 }
 
 // The near land's light at p, where the ray rd met it t along. Its slope from the ridges themselves; rock where it is

@@ -455,7 +455,7 @@ fn field(q: vec2f) -> vec3f {
   let D = a2 / (3.14159 * dd * dd);
   let cells = max(cpx.x * 2400.0, cpx.y / 1.5); // a pixel's width in the glints' cells
   let glints = mix(0.8, 12.0 * pow(smoothstep(0.6, 0.97, noise(vec2f(w * 2400.0, ring / 1.5 - T * 9.0), vec2f(2400.0, ROWS / 1.5))), 2.0), 1.0 - smoothstep(0.08, 0.3, cells));
-  let spec = min(moonlight() * 3.0 * sun * D * glints * (0.02 + 0.98 * pow(1.0 - max(dot(h, -rd), 0.0), 5.0)) * max(dot(n, L), 0.0) / (4.0 * max(cosi, 0.08)), vec3f(3.0));
+  let spec = min(moonlight() * 3.0 * sun * D * glints * (0.02 + 0.98 * pow(1.0 - clamp(dot(h, -rd), 0.0, 1.0), 5.0)) * max(dot(n, L), 0.0) / (4.0 * max(cosi, 0.08)), vec3f(3.0));
   let dz = (rho - R) / 0.22;
   let fizz = exp(-dz * dz) * (0.5 + boil) + 0.3 * plunge; // the bubbles under the water
   let body = vec3f(0.0, 0.0012, 0.0018) * (0.3 + sun) + vec3f(0.18, 0.5, 0.46) * 0.03 * fizz * (0.2 + 0.8 * sun);

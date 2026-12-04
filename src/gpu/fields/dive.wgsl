@@ -270,7 +270,7 @@ fn shade(P: vec3f, rd: vec3f, t: f32, steps: f32) -> vec3f {
   let lit = u.p[9].w * fire / dot(fire, Y) * (0.15 + 0.85 * abs(dot(P, N)) / r) / (r * r); // as much of it as faces this way
   let toward = -P / r;
   let ao = pow(1.0 - steps / 90.0, 2.0);
-  let rim = pow(1.0 - abs(dot(n, rd)), 3.0);
+  let rim = pow(max(1.0 - abs(dot(n, rd)), 0.0), 3.0); // (never a negative base: pow of one is NaN on D3D)
   return c * lit * (max(dot(n, toward), 0.0) + 0.12 * (0.6 + 0.4 * dot(n, toward)) + 0.25 * rim) * ao;
 }
 
@@ -285,7 +285,7 @@ fn disk(x: vec3f, bz: f32) -> vec4f {
   if (r < RI || r > RO) { return vec4f(0.0); }
   let om = pow(r, -1.5);
   let g = OBS * sqrt(1.0 - 3.0 / r) / (1.0 + om * bz);
-  let T = u.p[9].x / 0.488 * pow(RI / r, 0.75) * pow(1.0 - sqrt(RI / r), 0.25);
+  let T = u.p[9].x / 0.488 * pow(RI / r, 0.75) * pow(max(1.0 - sqrt(RI / r), 0.0), 0.25);
   let e1 = normalize(cross(N, A));
   let ph = atan2(dot(x, cross(N, e1)), dot(x, e1)) - om * u.p[4].w;
   let lr = log(r);

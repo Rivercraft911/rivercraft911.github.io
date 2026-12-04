@@ -172,7 +172,7 @@ fn shade(P: vec3f, rd: vec3f, n: vec3f, m: i32, foot: f32, first: bool) -> vec3f
   if (first && dif > 0.0) { dif *= shadow(P + n * 0.002, l); }
   let spec = pow(max(dot(r, l), 0.0), 60.0) * pool;
   let bounce = u.p[6].xyz * 0.12 * max(n.z, 0.0);
-  let fr = 0.04 + 0.96 * pow(1.0 - abs(dot(n, rd)), 5.0);
+  let fr = 0.04 + 0.96 * pow(max(1.0 - abs(dot(n, rd)), 0.0), 5.0); // (never a negative base: pow of one is NaN on D3D)
   if (m == 0 || m == 3) { return 0.5 * spec * WARM + select(0.92 * env(P, r, foot), vec3f(0.0), first); } // mirrors
   if (m == 4) { return film(380.0 + 120.0 * hash(floor(P * 40.0)), abs(dot(n, rd))) * (0.15 + dif) + fr * env(P, r, foot); } // dichroic glass
   if (m == 6) { // a laser's aperture, glowing with its power
@@ -232,7 +232,7 @@ fn field(q: vec2f) -> vec3f {
   if (t == tr.y && rd.y < 0.0) { // the floor, holding a rough reflection of the picture
     let j = vec3f(0.08 * (fract(n0 * 3.1) - 0.5), 0.0, 0.08 * (fract(n0 * 5.7) - 0.5));
     let r = normalize(reflect(rd, vec3f(0.0, 1.0, 0.0)) + j);
-    let fr = 0.04 + 0.96 * pow(1.0 - abs(rd.y), 5.0);
+    let fr = 0.04 + 0.96 * pow(max(1.0 - abs(rd.y), 0.0), 5.0);
     return vec3f(0.0015) + 0.05 * glow + 0.5 * fr * env(P, r, foot);
   }
   return vec3f(0.0012) + 0.012 * glow;

@@ -133,7 +133,8 @@ fn crystal(o: vec3f, d: vec3f, px0: f32, tmax: f32) -> vec4f {
   let b = abs(fract(uv * 9.0 + 0.5) - 0.5) * 59.0; // cells from the nearest block's edge
   m *= 1.0 - 0.8 * sat(max(0.6 * cell, 0.75) - min(b.x, b.y) * cell + 0.5);
   // the pass of light, a squaring, going up it; and on one face the last layer, where it has no cells
-  m *= 1.0 + 3.0 * exp(-pow(((oc.y + d.y * t) / (3.4641 * HS) + 0.5 - fract(u.p[5].w / 2.4)) / max(0.004, px / HS), 2.0));
+  let band = ((oc.y + d.y * t) / (3.4641 * HS) + 0.5 - fract(u.p[5].w / 2.4)) / max(0.004, px / HS); // (squared by hand: pow of a negative base is NaN on D3D, and under the band this is negative)
+  m *= 1.0 + 3.0 * exp(-band * band);
   if (!side && (c.y > 115.0 || (c.y > 114.0 && c.x > 139.0))) { m *= 0.4; }
   let edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)) * 2.0 * HS;
   return vec4f(mix(AU, WHITE, 0.4) * 1.3 * tone * m, 1.0) * sat(edge / px + 0.5);
