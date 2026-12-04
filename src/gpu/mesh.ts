@@ -12,8 +12,9 @@ export type Model = { vb: GPUBuffer; solid: number; clear: number; lo: number[];
 // origin, so the scene keeps its own positions in doubles and subtracts the eye before it hands them over.
 // k: how bright its light is; glow: its own light, as a share of its colour; lamp: the light of its lamps (bvh.worker.ts), rgb;
 // sun: the sunlight where it stands (rgb irradiance, its colour through the air), if not the scene's; fade: how much of it
-// is there (a model fades in as it arrives).
-export type Placed = { model: Model; m: ArrayLike<number>; k?: number; glow?: number; lamp?: ArrayLike<number>; sun?: ArrayLike<number>; fade?: number }
+// is there (a model fades in as it arrives); id: which thing it is, the same from frame to frame whatever else comes
+// and goes in the list (the tracer keeps each thing's history by it); none, its place in the list.
+export type Placed = { model: Model; m: ArrayLike<number>; k?: number; glow?: number; lamp?: ArrayLike<number>; sun?: ArrayLike<number>; fade?: number; id?: number }
 
 export type Solids = {
   cam: Float32Array // reality.aim's p: 1/tan(fov/2) in p[3], right, up, forward; the eye's place is ignored (it is the origin)
@@ -175,7 +176,7 @@ export class Mesh {
       for (let j = 0; j < 12; j++) this.ii[o + j] = m[j]
       this.ii[o + 12] = items[i].k ?? 1
       this.ii[o + 13] = items[i].glow ?? 0
-      this.ii[o + 14] = traced ? T.fades[i] : 0
+      this.ii[o + 14] = (traced && T.fades[items[i].id ?? i]) || 0
       this.ii[o + 15] = items[i].fade ?? 1
       for (let j = 0; j < 3; j++) (this.ii[o + 16 + j] = lamp ? lamp[j] : 0), (this.ii[o + 20 + j] = sun ? sun[j] : 0)
       this.ii[o + 23] = +!!sun

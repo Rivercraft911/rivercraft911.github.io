@@ -41,6 +41,7 @@ export function frame(n: ArrayLike<number>, e: V, N: V) {
 export const ctx = {
   t: 0,
   dt: 0,
+  tick: 0, // frames
   f: undefined as unknown as Frame,
   p: new Float32Array(60), // the camera, as reality.aim writes it, its eye at the origin
   E: [0, 0, 3] as V, // the eye, in the planet's frame
@@ -95,9 +96,16 @@ export { seen }
 // `size` radii across its widest, centred: one more solid this frame, its lamps (if it has any) lit `lit` of colour
 // `lamp`. Returns whether it was there to draw.
 const pool: Placed[] = [], LAMP = 60, ARRIVE = 800 // a lamp's light at full brightness, against the sun's 22; how long a model takes to fade in, ms
+// Each thing keeps a number from frame to frame (Placed.id): a model's nth placing in a frame, counted whether or not
+// it is drawn, so one thing leaving the list renumbers none of the others.
+const nth = new Map<Model, { at: number; n: number; ids: number[] }>()
+let things = 0
 export function solid(id: string, c: ArrayLike<number>, ax: ArrayLike<number>, ay: ArrayLike<number>, az: ArrayLike<number>, size: number, k = 1, glow = 0, lamp?: ArrayLike<number>, lit = 0) {
   const m = ctx.models[id]
   if (!m) return false
+  const q = nth.get(m) ?? nth.set(m, { at: -1, n: 0, ids: [] }).get(m)!
+  if (q.at !== ctx.tick) (q.at = ctx.tick), (q.n = 0)
+  const who = (q.ids[q.n++] ??= things++)
   // A small thing far out of the lens's focus is a faint disc of its light, too faint to see: it is not drawn, so the
   // lens's taps cannot catch it and scatter it as sparks.
   if (ctx.blur > 0) {
@@ -106,13 +114,13 @@ export function solid(id: string, c: ArrayLike<number>, ax: ArrayLike<number>, a
   }
   const i = ctx.items.length, it = pool[i] ?? (pool[i] = { model: m, m: new Array(12), lamp: [0, 0, 0] })
   const s = size / Math.max(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2])
-  const mc = [(m.hi[0] + m.lo[0]) / 2, (m.hi[1] + m.lo[1]) / 2, (m.hi[2] + m.lo[2]) / 2], r = it.m as number[]
+  const mx = (m.hi[0] + m.lo[0]) / 2, my = (m.hi[1] + m.lo[1]) / 2, mz = (m.hi[2] + m.lo[2]) / 2, r = it.m as number[]
   for (let q = 0; q < 3; q++) {
     const R0 = ax[q] * s, R1 = ay[q] * s, R2 = az[q] * s
     r[q * 4] = R0, r[q * 4 + 1] = R1, r[q * 4 + 2] = R2
-    r[q * 4 + 3] = c[q] - ctx.E[q] - (R0 * mc[0] + R1 * mc[1] + R2 * mc[2])
+    r[q * 4 + 3] = c[q] - ctx.E[q] - (R0 * mx + R1 * my + R2 * mz)
   }
-  it.model = m, it.k = k, it.glow = glow
+  it.model = m, it.k = k, it.glow = glow, it.id = who
   const a = Math.min(1, (performance.now() - m.born) / ARRIVE)
   it.fade = a * a * (3 - 2 * a) // (as it arrives, it fades in)
   for (let q = 0; q < 3; q++) (it.lamp as number[])[q] = lamp ? lamp[q] * lit * LAMP : 0

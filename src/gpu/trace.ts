@@ -72,7 +72,9 @@ export class Trace {
   private still = 0 // frames nothing has changed
   private age = 0 // frames since the history began
   private turn = 0 // and frames traced
-  private calm = new Uint8Array(256) // frames each item has rested
+  private calm = new Uint8Array(256) // frames each thing has rested. (It and what follows are kept by a thing's number, Placed.id: its place in the list shifts as others come and go.)
+  private seen = new Uint32Array(256) // the frame each was last placed in
+  private tick = 0
   private cam0 = new Float32Array(16) // last frame's camera
   private at = [0, 0]
   private then = 0 // when it was last asked, ms
@@ -149,9 +151,10 @@ export class Trace {
       // this camera, this ground and these places are the next traced frame's "then"
       u.copyWithin(12, 0, 12), u.copyWithin(52, 48, 52)
       for (let i = 0; i < s.items.length && i < 256; i++) {
-        const m = s.items[i].m
-        for (let j = 0; j < 12; j++) this.held[i * 12 + j] = m[j]
-        this.heldModel[i] = s.items[i].model
+        const it = s.items[i], m = it.m, id = it.id ?? i
+        if (id > 255) continue
+        for (let j = 0; j < 12; j++) this.held[id * 12 + j] = m[j]
+        this.heldModel[id] = it.model
       }
       const G = this.groups[this.flip]
       p.setPipeline(this.pipes[0]), p.setBindGroup(1, G[0]), p.dispatchWorkgroups(X, Y)
@@ -173,10 +176,11 @@ export class Trace {
     const now = performance.now(), dt = Math.min(0.1, Math.max(0.004, (now - this.then) / 1000))
     let n = 0, near = Infinity
     if (now - this.then > 250) this.stop() // it has not been asked for a while: nothing it holds is this view's
-    this.then = now, this.fade = 0
+    this.then = now, this.fade = 0, this.tick++
     for (let pass = 0; pass < 2; pass++)
       for (let i = 0; i < items.length && i < 256; i++) {
-        const it = items[i], M = it.model, m = it.m
+        const it = items[i], M = it.model, m = it.m, id = it.id ?? i
+        if (id > 255) continue
         const cx = (M.lo[0] + M.hi[0]) / 2, cy = (M.lo[1] + M.hi[1]) / 2, cz = (M.lo[2] + M.hi[2]) / 2
         const x = m[0] * cx + m[1] * cy + m[2] * cz + m[3], y = m[4] * cx + m[5] * cy + m[6] * cz + m[7], z = m[8] * cx + m[9] * cy + m[10] * cz + m[11]
         const r = 0.5 * Math.hypot(M.hi[0] - M.lo[0], M.hi[1] - M.lo[1], M.hi[2] - M.lo[2]) * Math.hypot(m[0], m[4], m[8])
@@ -186,21 +190,21 @@ export class Trace {
           continue
         }
         let move = Infinity
-        if (big && far <= REACH * near + r && this.wasModel[i] === M) {
+        if (big && far <= REACH * near + r && this.wasModel[id] === M) {
           // how far its box's two far corners and its middle moved on the screen since the last frame
           move = 0
           for (let v = 0; v < 3; v++) {
             const px = v === 1 ? M.hi[0] : v ? cx : M.lo[0], py = v === 1 ? M.hi[1] : v ? cy : M.lo[1], pz = v === 1 ? M.hi[2] : v ? cz : M.lo[2]
             this.see(m, 0, px, py, pz, s.cam)
             const sx = this.at[0], sy = this.at[1]
-            this.see(was, i * 12, px, py, pz, this.cam0)
+            this.see(was, id * 12, px, py, pz, this.cam0)
             move = Math.max(move, Math.hypot(this.at[0] - sx, this.at[1] - sy) / dt)
           }
         }
-        calm[i] = move < MOVE ? Math.min(calm[i] + 1, 255) : 0
-        fades[i] = Math.min(1, Math.max(0, fades[i] + (calm[i] > 3 ? 0.05 : -0.125)))
-        if ((calm[i] <= 3 && fades[i] <= 0) || !M.traced) continue // (a slot still fading may hold another model now, one never traced)
-        this.fade = Math.max(this.fade, fades[i])
+        calm[id] = move < MOVE ? Math.min(calm[id] + 1, 255) : 0
+        fades[id] = Math.min(1, Math.max(0, fades[id] + (calm[id] > 3 ? 0.05 : -0.125)))
+        if ((calm[id] <= 3 && fades[id] <= 0) || !M.traced) continue
+        this.fade = Math.max(this.fade, fades[id])
         // kept in order of size, the smallest dropped when there are too many
         let k = Math.min(n, MAX - 1)
         if (n === MAX && a <= size[k]) continue
@@ -211,9 +215,9 @@ export class Trace {
     const b = this.ib, roi = this.uf
     let rx = 0, ry = 0, rz = 0, rr = 0
     for (let q = 0; q < n; q++) {
-      const i = pick[q], it = items[i], M = it.model, m = it.m, o = q * INST, T = M.traced!
-      const known = this.heldModel[i] === M
-      for (let j = 0; j < 12; j++) (b[o + j] = m[j]), (b[o + 24 + j] = known ? this.held[i * 12 + j] : m[j])
+      const i = pick[q], it = items[i], M = it.model, m = it.m, o = q * INST, T = M.traced!, id = it.id ?? i
+      const known = this.heldModel[id] === M
+      for (let j = 0; j < 12; j++) (b[o + j] = m[j]), (b[o + 24 + j] = known ? this.held[id * 12 + j] : m[j])
       // the inverse of a rotation, a scale and a shift
       const a = m[0], bb = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], k = m[10]
       const A = e * k - f * h, B = c * h - bb * k, C = bb * f - c * e, D = f * g - d * k, E = a * k - c * g, F = c * d - a * f, G = d * h - e * g, H = bb * g - a * h, K = a * e - bb * d
@@ -231,7 +235,7 @@ export class Trace {
         }
         b[o + 36 + j] = mn, b[o + 40 + j] = mx
       }
-      b[o + 39] = T.node, b[o + 43] = T.tri, b[o + 44] = it.k ?? 1, b[o + 45] = it.glow ?? 0, b[o + 46] = i + 1
+      b[o + 39] = T.node, b[o + 43] = T.tri, b[o + 44] = it.k ?? 1, b[o + 45] = it.glow ?? 0, b[o + 46] = id + 1
       for (let j = 0; j < 3; j++) (b[o + 48 + j] = it.lamp ? it.lamp[j] : 0), (b[o + 52 + j] = it.sun ? it.sun[j] : 0)
       b[o + 55] = +!!it.sun
       rx += (b[o + 36] + b[o + 40]) / 2 / n, ry += (b[o + 37] + b[o + 41]) / 2 / n, rz += (b[o + 38] + b[o + 42]) / 2 / n
@@ -241,15 +245,13 @@ export class Trace {
       rr = Math.max(rr, Math.hypot(b[o + 40] - rx, b[o + 41] - ry, b[o + 42] - rz), Math.hypot(b[o + 36] - rx, b[o + 37] - ry, b[o + 38] - rz))
     }
     roi[60] = rx, roi[61] = ry, roi[62] = rz, roi[63] = 4 * rr
-    for (let i = 0; i < 256; i++) {
-      if (i >= items.length) {
-        calm[i] = fades[i] = 0, this.wasModel[i] = undefined
-        continue
-      }
-      const m = items[i].m
-      for (let j = 0; j < 12; j++) was[i * 12 + j] = m[j]
-      this.wasModel[i] = items[i].model
+    for (let i = 0; i < items.length && i < 256; i++) {
+      const it = items[i], m = it.m, id = it.id ?? i
+      if (id > 255) continue
+      for (let j = 0; j < 12; j++) was[id * 12 + j] = m[j]
+      this.wasModel[id] = it.model, this.seen[id] = this.tick
     }
+    for (let id = 0; id < 256; id++) if (this.seen[id] !== this.tick) (calm[id] = fades[id] = 0), (this.wasModel[id] = undefined)
     this.cam0.set(s.cam)
     return n
   }

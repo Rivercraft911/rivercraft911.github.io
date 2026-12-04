@@ -419,7 +419,7 @@ export function paint(f: Frame, pose: Pose, t: number, dt: number, focus: number
   // River's hardware, and the sun on it
   ctx.t = t, ctx.dt = dt, ctx.f = f, ctx.focus = focus
   ctx.L[0] = L[0], ctx.L[1] = L[1], ctx.L[2] = L[2]
-  ctx.items.length = 0, parts.n = 0, ctx.since = since, ctx.want.clear()
+  ctx.items.length = 0, ctx.tick++, parts.n = 0, ctx.since = since, ctx.want.clear()
   f.rate = 2.4e6, f.field = F, f.look = { tau: 0.025 } // a place may take the field over (the core, from inside)
   PLACES.forEach((P, k) => {
     ctx.wanting = k === focus
