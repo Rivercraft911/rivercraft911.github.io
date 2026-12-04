@@ -93,7 +93,9 @@ export class Raster {
   }
 
   // Every pipeline compiles while the first act plays, which needs none of them, so no reality hitches
-  // when it arrives and the first frame waits for none. Until then a field is not swept, but its rows land.
+  // when it arrives and the first frame waits for none. Until its own is there a field is not swept, but its rows land;
+  // each is swept as soon as it is, so the first scene to need one waits for that one alone, and one that will not
+  // compile on this GPU is left dark and takes no other with it.
   async compile(acc: GPUTextureFormat) {
     const d = this.device, ADD: GPUBlendState = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } }
     const layout = d.createBindGroupLayout({
@@ -109,17 +111,15 @@ export class Raster {
         vertex: { module, entryPoint: 'vs' },
         fragment: { module, entryPoint: fs, targets: lay === 'auto' ? [{ format, blend }] : [{ format, blend }, { format: 'r32float' }] }, // a field's light, and its distance
       })
-    const solids = this.mesh.compile(), sky = this.cosmos.compile()
+    this.mesh.compile().catch(console.error), this.cosmos.compile().catch(console.error)
     const r = d.createShaderModule({ code: rasterWGSL }), fl = d.createPipelineLayout({ bindGroupLayouts: [layout, this.cosmos.layout] })
-    ;[this.light, this.cell, this.text, this.halfPipe] = await Promise.all([pipe(r, 'lightFS', acc, ADD), pipe(r, 'cellFS', 'rgba32float'), pipe(r, 'textFS', acc, ADD), pipe(r, 'halfFS', FLOAT)])
-    this.fields = await Promise.all(
-      FIELDS.map(async (f, i) => {
-        const u = d.createBuffer({ size: 256, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-        const group = d.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: u } }, { binding: 1, resource: this.smp }, { binding: 2, resource: this.data[i].createView() }] })
-        return { pipe: await pipe(d.createShaderModule({ code: prelude + f.code }), 'fs', FLOAT, undefined, fl), u, group }
-      }),
-    )
-    await Promise.all([solids, sky])
+    const own = Promise.all([pipe(r, 'lightFS', acc, ADD), pipe(r, 'cellFS', 'rgba32float'), pipe(r, 'textFS', acc, ADD), pipe(r, 'halfFS', FLOAT)])
+    FIELDS.forEach((f, i) => {
+      const u = d.createBuffer({ size: 256, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+      const group = d.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: u } }, { binding: 1, resource: this.smp }, { binding: 2, resource: this.data[i].createView() }] })
+      pipe(d.createShaderModule({ code: prelude + f.code }), 'fs', FLOAT, undefined, fl).then((pipe) => (this.fields[i] = { pipe, u, group }), console.error)
+    })
+    ;[this.light, this.cell, this.text, this.halfPipe] = await own
     this.ready = true
   }
 
@@ -157,11 +157,15 @@ export class Raster {
       d.queue.writeTexture({ texture: D, origin: [0, a] }, data, { bytesPerRow: B }, [W, m])
       if (n > m) d.queue.writeTexture({ texture: D }, data, { offset: m * B, bytesPerRow: B }, [W, n - m])
     }
-    if (!this.ready) return // still compiling: its data kept, nothing swept
+    if (!this.ready || !this.fields[f.shader]) return // still compiling: its data kept, nothing swept
     const text = !!f.cell && this.chars.length > 0
-    const ch = Math.round((f.cell ?? 20) * dpr), cw = Math.round(ch * 0.6)
-    const cols = Math.floor(w / cw), rows = Math.floor(h / ch), sc = Math.min(1, this.scale * (f.res ?? 1))
-    const fine = text ? (f.fine ?? 1) : 1
+    // A glyph needs pixels to be one: on a coarse canvas a cell is still 12 px tall, so there are fewer of them. And the
+    // field under them is swept at twice the density its light alone would be, to the power of two below: `fine` is
+    // what a dense screen can show, on any other more samples than there are pixels, and the governor's tiers reach
+    // the glyphs too, down to half a pixel a grid step.
+    const ch = Math.max(12, Math.round((f.cell ?? 20) * dpr)), cw = Math.round(ch * 0.6)
+    const cols = Math.max(1, Math.floor(w / cw)), rows = Math.max(1, Math.floor(h / ch)), sc = Math.min(1, this.scale * (f.res ?? 1))
+    const fine = text ? Math.max(0.5, Math.min(f.fine ?? 1, 2 ** Math.floor(Math.log2((2 * this.scale * cw) / GRID[0])))) : 1
     const fw = text ? cols * GRID[0] * fine : Math.max(1, Math.round(w * sc)), fh = text ? rows * GRID[1] * fine : Math.max(1, Math.round(h * sc))
     if (this.tex?.width !== fw || this.tex.height !== fh || this.mode !== +text || (text && this.cells?.width !== cols)) {
       this.tex?.destroy(), this.cells?.destroy(), this.dist?.destroy()
