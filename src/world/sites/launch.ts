@@ -14,8 +14,8 @@
 // carrier in the middle with the CM5 on it, and Yapogee S3 on top. Then the eye closes on Yapogee, where the signal runs
 // lit along its real traces: the video in over SPI, out of the S3's own radio at 2.42 GHz, through the RFFC5072A with
 // its 3.70 GHz LO, out at 1.28 GHz through the filter and driver to the SMA. Then it goes back together and flies, the
-// eye riding at one of its fisheyes and looking round as the ground falls away, down under its canopies to land.
-// Leaving runs it all back.
+// eye riding at one of its fisheyes and looking round as the ground falls away, down under its canopies to land and
+// tip over onto its fins. Then it is carried back and stood on its rail, and it all begins again. Leaving runs it all back.
 import { TAU, clamp, glide, smooth } from '../../acts/scene'
 import { Plucks } from '../../dsp/pluck'
 import { symbol } from '../../dsp/dvbs2'
@@ -204,23 +204,27 @@ const world = (x: number, z: number, o: V) => {
   return o
 }
 const SC = 0.5 / APOGEE // radii a metre, for heights and ranges
-// Where its aft end is at flight clock c: landed, it lies on its fins.
+// Where its aft end is at flight clock c: landed, it lies on its fins, until it is carried back to its rail (`back` of
+// the way, over the ground in a low arc).
+const CARRY = 250 // m, at the flight's scale: under half its own length up
+let back = 0
 function base(c: number, o: V) {
   const s = c % CYCLE, ts = flightTime(s)
-  fetch(ts), world(state.x, state.z, o)
+  fetch(ts), world(state.x * (1 - back), state.z + CARRY * Math.sin(Math.PI * back), o)
   if (s > PAD && ts >= T_LAND) {
     const r = len(o)
-    for (let i = 0; i < 3; i++) o[i] += (o[i] / r) * 0.16 * M
+    for (let i = 0; i < 3; i++) o[i] += (o[i] / r) * 0.16 * M * (1 - back)
   }
   return o
 }
 // Where the rocket is at planet time t: what a camera that rides with it looks at, its cameras' plane. The camera asks
 // before draw() moves the rocket on, so the flight is carried forward from the last frame to t, and the two agree.
-let tDraw = 0, going = false // when draw() last ran, and whether the flight's clock runs on from there
+let tDraw = 0, going = false, held = false // when draw() last ran, whether the flight's clock runs on from there, and whether it stops at the cycle's end (visited)
 const W0: V = [0, 0, 0]
 export function where(o: V, t?: number) {
   if (!ready) init()
-  base(clk + (going && t !== undefined ? clamp(t - tDraw, 0, 0.1) : 0), W0)
+  const c = clk + (going && t !== undefined ? clamp(t - tDraw, 0, 0.1) : 0)
+  base(held ? Math.min(c, CYCLE - 0.01) : c, W0) // (never carried past the cycle's end, back onto the pad, a frame before the clock stops there)
   for (let i = 0; i < 3; i++) o[i] = W0[i] + a[i] * CAMS * M
   return o
 }
@@ -229,9 +233,9 @@ export function where(o: V, t?: number) {
 // It comes apart (to 13 s) and rests there to be looked round (to LOOK; the clock waits while the visitor holds the
 // camera or has a part picked, so only a long look left alone moves it on), shows Yapogee's signal (to HOLD), goes back
 // together twice as fast as it came apart, and then flies with the eye at a fisheye, looking round as it climbs, comes
-// down under its canopies and lies landed.
+// down under its canopies and lies landed; from END it is carried back to its rail, and at AGAIN it is as it was arrived at.
 const LIFT = 0.08, SLIDE = 0.9, SIDE = 0.6, AWAY = 1.4, OUT = 0.034, RISE = 0.034 // m; rad (the slide's, off the eye's line)
-const APART = 13, LOOK = 30, HOLD = LOOK + 17, WHOLE = HOLD + APART / 2, LAUNCH = WHOLE + 4.5, LAND = LAUNCH + T_AP + FALL, END = LAND + REST // s
+const APART = 13, LOOK = 30, HOLD = LOOK + 17, WHOLE = HOLD + APART / 2, LAUNCH = WHOLE + 4.5, LAND = LAUNCH + T_AP + FALL, END = LAND + REST, AGAIN = END + 6 // s
 const tp = (t: number) => (t <= HOLD ? t : Math.max(APART - 2 * (t - HOLD), 0)) // the parts' own clock
 // The camera at ph: [ln distance (m), elevation, bearing from Y0, how far up the axis it looks (m), how much at Yapogee]
 const KEYS = [
@@ -248,6 +252,7 @@ const KEYS = [
   [LAUNCH, Math.log(0.6), 0.1, 0.3 - Math.PI / 2, 0, 0],
   [LAND + 1.5, Math.log(4), 0.45, 0.4, 0, 0], // landed, seen from above
   [END, Math.log(4.2), 0.5, 0.55, 0, 0],
+  [AGAIN, Math.log(0.25 / M), 0.12, 0, 0, 0], // on its rail again, seen as it was arrived at
 ]
 // The ride: the eye just off a fisheye, looking out as it does and turning round as it climbs: how much of the camera
 // the ride has, how far it has turned out, how far round, and how far down it looks.
@@ -347,10 +352,11 @@ export function draw(k: number) {
   // until it flies with the eye on it
   const step = ph > LAUNCH - PAD ? dt : ctx.since >= 0 && since >= 0 ? clamp(ctx.since - since, 0, 0.1) : 0
   since = ctx.since
-  ph = here ? Math.min(ph + step, END) : ph >= WHOLE ? 0 : Math.max(ph - 4 * dt, 0)
+  ph = here ? (ph + step) % AGAIN : ph >= WHOLE ? 0 : Math.max(ph - 4 * dt, 0)
+  back = smooth(END, AGAIN - 1.2, ph)
   if (here) clk = ph > LAUNCH - PAD ? Math.min(ph - LAUNCH + PAD, CYCLE - 0.01) : 0
   else if (ph === 0) clk += dt // it flies only whole, and while no one is looking closely
-  tDraw = ctx.t, going = here ? ph > LAUNCH - PAD && clk < CYCLE - 0.01 : ph === 0
+  tDraw = ctx.t, held = here, going = here ? ph > LAUNCH - PAD && clk < CYCLE - 0.01 : ph === 0
   const t = tp(ph)
   if (ph < HOLD) lens = dot(ctx.L, w) >= 0 ? 1 : -1
   const s = clk % CYCLE, ts = flightTime(s), flying = s > PAD && ts < T_LAND, burning = flying && ts < BURN, chute = ts > T_AP && flying
@@ -373,21 +379,25 @@ export function draw(k: number) {
   const h0 = dot(pe, nl)
   for (let i = 0; i < 3; i++) el[i] = pe[i] - nl[i] * h0
   unit(el)
-  // the airframe points the way it flies; on the rail, along it; under a canopy it hangs, swinging; landed, it lies on
-  // its fins, nose down to the ground
+  // the airframe points the way it flies; on the rail, along it; under a canopy it hangs, swinging; landed, it tips over
+  // and lies on its fins, nose down to the ground, and is stood up again as it is carried back
   const v = Math.hypot(state.vx, state.vz), landed = s > PAD && !flying
   let tx = Math.cos(ELEV), tz = Math.sin(ELEV)
   if (chute) (tx = 0.12 * Math.sin(2.1 * clk)), (tz = 1)
   else if (flying && v > 1) (tx = state.vx / v), (tz = state.vz / v)
-  else if (landed) (tx = 1), (tz = -0.034)
-  const fol = flying ? 1 - Math.exp(-dt * 5) : 1
+  else if (landed) (tx = 1 + (tx - 1) * back), (tz = -0.034 + (tz + 0.034) * back)
+  const fol = flying ? 1 - Math.exp(-dt * 5) : landed ? 1 - Math.exp(-dt * 4) : 1
   for (let i = 0; i < 3; i++) a[i] += (el[i] * tx + nl[i] * tz - a[i]) * fol
   unit(a)
   if (flying && !chute) roll += 0.9 * dt // it rolls a little, as they do
-  // its cameras' axis lies across the way it is looked at from, rolled as it rolls
+  // its cameras' axis lies across the way it is looked at from, rolled as it rolls; off the rail it is carried with the
+  // airframe as that turns (found afresh, it would flip over as the axis swings through the line of sight, at apogee)
   where(n0), unit(n0), frame(n0, e0, N0)
   for (let i = 0; i < 3; i++) hv[i] = Math.sin(Y0) * e0[i] + Math.cos(Y0) * N0[i]
-  cross(a, hv, q), unit(q), turn(q, a, roll, w), cross(a, w, u)
+  const along = dot(q, a)
+  if (flying || landed) for (let i = 0; i < 3; i++) q[i] -= a[i] * along
+  else cross(a, hv, q)
+  unit(q), turn(q, a, roll, w), cross(a, w, u)
   const h = dot(hv, a)
   for (let i = 0; i < 3; i++) hv[i] -= a[i] * h
   unit(hv), turn(hv, a, SIDE, hs) // the section slides out toward the eye, and aside, so the rocket stands clear behind
@@ -408,9 +418,10 @@ export function draw(k: number) {
   shell(1), shell(-1)
 
   // inside: the carrier below the cameras' cradles, rising into their plane as they draw out; the CM5 and Yapogee on it, lifting
-  // off. Shut in its shell, only the cameras' lenses show, so only they are drawn.
+  // off. Shut in the airframe, only the cameras' lenses show, so only they are drawn; once the nose lifts, the section
+  // can be seen into, and the boards are there.
   const ri = rise(t), ou = outward(t)
-  picked = 0, open = aw > 0
+  picked = 0, open = t > 4.4
   for (let i = 0; i < 3; i++) CAR[i] = sec[i] + a[i] * (SECT / 2 - RISE * (1 - ri)) * M
   board(0, CAR, u, a, w)
   // the CM5: its x along the carrier's −z, its z along +x
