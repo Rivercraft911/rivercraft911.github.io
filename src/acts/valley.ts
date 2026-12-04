@@ -396,12 +396,21 @@ function items_(t: number, upto: number, next: { i: number }) {
   for (; next.i < items.length && items[next.i].x < upto; next.i++) {
     const it = items[next.i]
     if (t < it.t0) continue
-    const k = clamp(settle(t, it.t0, 7, 0.45), 0, 1.3)
+    const k = clamp(settle(t, it.t0, 7, 0.45), 0, 1.3), flow = it.kind === FLOW
+    // a streamline's head, and its flare as it opens: the same all along it
+    const head = flow ? (t * 0.55 + rnd(it.a)) % 1 : 0, flare = flow ? (1 + 3 * Math.exp(-(t - it.t0) / 0.4)) * smooth(it.t0, it.t0 + 0.15, t) : 0
     let pen = false
     for (let v = 0; v < it.n; v++) {
-      const o = 3 * (it.a + v), wv = it.kind === FLOW ? wave(VX[o], VX[o + 2], t) : 0, y = it.kind === FLOW ? VX[o + 1] + wv : it.base + (VX[o + 1] - it.base) * k
+      const o = 3 * (it.a + v)
+      // (water well behind the lens, as half of it is on the run to the lip, is not worked out to be thrown away: its
+      // waves and its opening move it centimetres and a channel's width, not the three metres it is behind by)
+      if (flow && (VX[o] - eye.x) * fwd.x + (VX[o + 1] - eye.y) * fwd.y + (VX[o + 2] - eye.z) * fwd.z < -3) {
+        pen = false
+        continue
+      }
+      const wv = flow ? wave(VX[o], VX[o + 2], t) : 0, y = flow ? VX[o + 1] + wv : it.base + (VX[o + 1] - it.base) * k
       let px = VX[o], pz = VX[o + 2] + 1.5 * wv
-      if (it.kind === FLOW) pz = riverZ(px) + (pz - riverZ(px)) * Math.min(1, open(px, t))
+      if (flow) pz = riverZ(px) + (pz - riverZ(px)) * Math.min(1, open(px, t))
       const sh = look(px, y, pz) ? shade(p3.x, p3.y) : 0, fir = (it.kind === TREE || it.kind === FIR2) && it.n > 2
       if (fir) (fs[next.i] = v ? fs[next.i] : nf), (fp[2 * nf] = sh > 0.5 && into(p3.x, p3.y) ? p3.x : NaN), (fp[2 * nf + 1] = p3.y), (fe[next.i] = ++nf)
       if (!sh) {
@@ -409,11 +418,11 @@ function items_(t: number, upto: number, next: { i: number }) {
         continue
       }
       let g = it.kind === HATCH ? 0.5 : 1
-      if (it.kind === FLOW) {
-        const head = (t * 0.55 + rnd(it.a)) % 1, u = (v / (it.n - 1) - head + 1) % 1
+      if (flow) {
+        const u = (v / (it.n - 1) - head + 1) % 1
         // bright at the head, trailing back upstream, rising from nothing where the head is, so as it passes a vertex
         // nothing steps; flaring as it opens, from nothing too
-        g = (0.04 + 0.5 * Math.exp(-u * 9) * smooth(0, 0.08, u) * k) * (1 + 3 * Math.exp(-(t - it.t0) / 0.4)) * smooth(it.t0, it.t0 + 0.15, t)
+        g = (0.04 + 0.5 * Math.exp(-u * 9) * smooth(0, 0.08, u) * k) * flare
       }
       if (it.kind === TREE && it.n > 2 && !v && k >= 1) grown++
       if (!v && (it.kind === TREE || it.kind === FIR2) && it.n > 2) heard(next.i, k * fog(p3.z) * p3.k, p3.z)
