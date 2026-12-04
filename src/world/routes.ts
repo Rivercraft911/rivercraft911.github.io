@@ -2,7 +2,7 @@
 export const ROUTES = {
   bleps: ['bleps', 'cubesat-imaging-sim', 'yapling-observatory'],
   launch: ['pigeon-vision', 'yapogee'],
-  valley: ['esp-dvbs2'],
+  valley: ['esp-dvbs2', 'rp2350-dvbs2'],
   receiver: ['ephemeris', 'driftwood'],
   lighthouse: ['r-01'],
   bench: ['peep', 'infiniterecon'],

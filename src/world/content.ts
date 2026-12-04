@@ -71,7 +71,7 @@ export const ORDER: Entry[] = [
     see: 'A 10 cm cube in orbit, four lenses on it, slewing to look at a place below. As the body turns one way its reaction wheel spins up the other, 1 047 rpm for every 1°/s: both carry 86.6 µN·m·s on the 0.00496 kg·m² axis (Finertia’s own numbers). Two 190° fisheye views back to back close into one sphere around it, with a 10° overlap at each seam.',
   },
   {
-    slug: 'pigeon-vision', now: true, status: 'carrier built and running both cameras, Yapogee S3 routed; flies at IREC', proof: '2.4 h of live video, 5 725 408 frames, 0 errors',
+    slug: 'pigeon-vision', now: true, status: 'carrier built and running both cameras; Yapogee S3 routed, pick and place next; flies at IREC', proof: '2.4 h of live video, 5 725 408 frames, 0 errors',
     see: 'The rocket goes up inside its own sphere of sight, two fisheye cones back to back, and its video comes down to the pad as a 9.6 MHz-wide hump at 1.28 GHz (8 Msym/s × (1 + 0.20)). On the board, the S3’s 2.42 GHz meets the 3.70 GHz LO and leaves at the difference, 1.28 GHz, mirrored, which is why the I/Q go out conjugated.',
   },
   {
@@ -79,8 +79,12 @@ export const ORDER: Entry[] = [
     see: 'One cheap Wi-Fi chip and, out of it, a flat-topped 36 MHz hump (26.67 Msym/s × 1.35). The pulse shaper is a table: 15 740 new samples every 196.75 µs, 47 220 cycles at 240 MHz, three cycles a sample, each one a copied row.',
   },
   {
-    slug: 'yapogee', status: 'board being drawn', proof: '8PSK 5/6 at 38.76 Mb/s from an RP2350B, no FPGA',
-    see: 'A microcontroller doing an FPGA’s job: samples stream out over the AFE7071’s parallel bus while the RP2350B’s core sits near 3 % (it was 72 % before PIO and DMA took the shaping). 16 Msym/s QPSK fills 19.2 MHz at 1.28 GHz.',
+    slug: 'rp2350-dvbs2', status: 'benchmarked on a Pico Plus 2', proof: '8PSK 5/6 at 38.76 Mb/s from an RP2350B, no FPGA',
+    see: 'A microcontroller doing an FPGA’s job: samples stream out over the AFE7071’s parallel bus while the RP2350B’s core sits near 3 % (it was 72 % before PIO and DMA took the shaping). 16 Msym/s QPSK fills 19.2 MHz.',
+  },
+  {
+    slug: 'yapogee', status: 'routed; pick and place next', proof: 'an ESP32-S3’s DVB-S2, mixed down from 2.42 to 1.28 GHz',
+    see: 'One small board under a shield can: an ESP32-S3 module, a 25 mm coax jumper from its U.FL socket, and a mixer. The S3’s 2.42 GHz meets a 3.70 GHz LO and leaves at the difference, 1.28 GHz, mirrored, which is why the I/Q go out conjugated; then a low-pass, a driver and the SMA.',
   },
   {
     slug: 'ephemeris', status: 'first boards in assembly', proof: 'a $33 front end; a cold fix in 55 s, 2.56 m from GNSS-SDR',
@@ -214,7 +218,7 @@ const NEW: Work[] = [
     ],
     body: [
       'esp-dvbs2, in flight. A $5 ESP32-S3 rides Stanford SSI’s IREC rocket and downlinks live video straight out of its Wi-Fi radio. Two back-to-back fisheye cameras feed a CM5, which encodes both into one transport stream and clocks it into the S3; on the ground, the two views stitch into a full 360° sphere.',
-      'End-to-end S3-to-S3 links through coax and 30 dB of attenuation have run 2.4 hours continuously—5 725 408 frames with zero errors at 30 fps from both cameras. I designed both boards: the carrier is built and running both cameras on the bench, and Yapogee S3 is routed.',
+      'End-to-end S3-to-S3 links through coax and 30 dB of attenuation have run 2.4 hours continuously—5 725 408 frames with zero errors at 30 fps from both cameras. I designed both boards: the carrier is built and running both cameras on the bench, and Yapogee S3, the transmitter, is routed and only needs pick and place.',
     ],
     proof: [LIVE],
     media: [
@@ -232,11 +236,6 @@ const NEW: Work[] = [
           { src: `${import.meta.env.BASE_URL}media/pigeon-vision/in-tube.jpg`, alt: 'Inside the tube: the two cameras on opposite walls, looking outward, their ribbon cables running to the carrier', size: [1200, 1600] },
         ],
       },
-      {
-        title: 'Yapogee S3',
-        body: ['The downlink radio. The S3’s 2.42 GHz carrier is mixed down to 1.28 GHz by an RFFC5072A; because the 3.70 GHz LO sits above the signal, the I/Q outputs are conjugated to undo the spectral inversion. The board is routed.'],
-        boards: ['yapogee-s3'],
-      },
     ],
     links: [
       ['source', 'https://github.com/stanford-ssi/PigeonVision'],
@@ -250,6 +249,32 @@ const NEW: Work[] = [
       'the PA: 1 W at its output is hardware/rf-frontend’s planning target, and clean modulated 1 W is not yet qualified. Show it?',
       'photos of the real Yapogee S3 (the page shows its KiCad render, both faces); flight footage when there is some',
     ],
+  },
+  {
+    slug: 'yapogee',
+    title: 'Yapogee S3',
+    remarkable: 'Pigeon Vision’s transmitter: an ESP32-S3 making DVB-S2 out of its own Wi-Fi radio, mixed down from 2.42 to 1.28 GHz',
+    years: '2026',
+    boards: ['yapogee-s3'],
+    numbers: [
+      ['radio', 'ESP32-S3-WROOM-1U running esp-dvbs2: no SDR, DAC, or FPGA'],
+      ['from the CM5', 'the transport stream over SPI, on 16 castellated pads'],
+      ['mixer', 'RFFC5072A, its own 3.70 GHz LO locked to a 40 MHz TCXO'],
+      ['after the mixer', 'LFCN-1450+ low-pass, SPF5043Z driver, SMA out to the PA board'],
+      ['supplies', '3.3 V buck; a quiet 3.0 V LDO for the mixer and its reference'],
+    ],
+    body: [
+      'The S3 is an ESP32-S3. The carrier clocks video into the module over SPI, and esp-dvbs2 turns it into DVB-S2 by loading samples into a test engine hidden in the S3’s Wi-Fi radio, which plays them straight out of its own I/Q DAC at 2.42 GHz. A 25 mm coax jumper takes that from the module’s U.FL socket to an RFFC5072A, which mixes it down to 1.28 GHz.',
+      'The 3.70 GHz LO sits above the signal, so the spectrum comes out mirrored; conjugating the I/Q in firmware puts it right. The module and the RF chain sit under one shield can, and the board solders flat onto the carrier by its castellated edges. Rev 1.0 is routed: all that is left is to pick and place it.',
+    ],
+    media: [
+      { src: `${SSI}PigeonVision/main/hardware/yapogee-s3/block-diagram.svg`, alt: 'Yapogee S3’s RF signal path, from the ESP32-S3 module through the mixer, filter and driver to the SMA' },
+    ],
+    links: [
+      ['board files', 'https://github.com/stanford-ssi/PigeonVision/tree/main/hardware/yapogee-s3'],
+      ['esp-dvbs2, its firmware', `${GH}esp-dvbs2`],
+    ],
+    todo: ['photos of the real board once it is assembled'],
   },
   {
     slug: 'rava-heart',

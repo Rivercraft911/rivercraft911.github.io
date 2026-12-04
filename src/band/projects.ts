@@ -213,8 +213,8 @@ export const PROJECTS: Project[] = [
     todo: ['license date, grid square, email / other links for the QSL card'],
   },
   {
-    slug: 'yapogee',
-    title: 'Yapogee',
+    slug: 'rp2350-dvbs2',
+    title: 'RP2350 DVB-S2',
     remarkable: 'DVB-S2 from an RP2350B through PIO and DMA, no FPGA: 8PSK 5/6 at 38.76 Mb/s',
     freq: 1.28e9,
     span: 0.025,
@@ -230,14 +230,13 @@ export const PROJECTS: Project[] = [
     ],
     body: [
       'Can an RP2350 replace the FPGA that usually feeds a TI AFE7071 transmitter? Digitally, yes, with headroom to spare. One RP2350B generates the full DVB-S2 waveform—framing, LDPC, pilots, and pulse shaping—and streams I/Q over the AFE’s parallel bus using PIO and DMA.',
-      'Pulse shaping used to burn 72 % of a core; offloading table addressing to PIO and transfers to DMA dropped it to around 3 %. The carrier board around it, adding an LMX2572 LO and RF front-end chains for 1.28 and 2.4 GHz, is currently in layout.',
+      'Pulse shaping used to burn 72 % of a core; offloading table addressing to PIO and transfers to DMA dropped it to around 3 %. It began as the transmitter for Pigeon Vision. Then I realized an ESP32-S3 could do the job from its own radio, a much easier build, so the flight board became Yapogee S3, and esp-dvbs2 kept this one’s table-driven pulse shaper.',
     ],
     media: [
       { src: `${RAW}RP2350_IQ_Benchmark/main/results/plots/summary-2026-10-16/offload.png`, alt: 'Core time spent on pulse shaping, from the CPU shaper to PIO and DMA' },
       { src: `${RAW}RP2350_IQ_Benchmark/main/results/plots/summary-2026-10-16/capacity.png`, alt: 'Data capacity against bandwidth for every measured mode' },
-      { src: `${RAW}yapogee/main/hardware/architecture/system-overview.svg`, alt: 'Yapogee system overview: RP2350B, AFE7071, LMX2572 and RF chain' },
     ],
-    links: [['yapogee', `${GH}yapogee`], ['RP2350 benchmark', `${GH}RP2350_IQ_Benchmark`]],
+    links: [['source', `${GH}RP2350_IQ_Benchmark`]],
     demo: 'yapogee',
     log: [[100, 82], [101, 4], [102, 204]],
   },
