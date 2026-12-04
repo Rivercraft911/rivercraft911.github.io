@@ -77,6 +77,14 @@ const gpu = await Phosphor.create(canvas, beam.max).catch(() => {
 
 load('tech').then((face) => gpu.glyphs(face, CHARS)) // the raster's character generator
 attach(gpu.device)
+// A GPU taken away under the page (a driver restarting, a laptop waking, its process dying) takes every texture with
+// it: the page starts over, once. A machine that loses it again cannot hold it, and gets the short version.
+gpu.device.lost.then((e) => {
+  if (e.reason === 'destroyed') return
+  if (sessionStorage.lost) return document.body.classList.add('no-gpu')
+  sessionStorage.lost = 1
+  location.reload()
+})
 
 let on = q.has('auto') || q.has('world') || deep() >= 0
 let t = Number(q.get('t') ?? (q.has('fall') ? 7.5 : 0))
@@ -185,6 +193,7 @@ function govern(dt: number) {
 }
 
 function tick(now: number) {
+  requestAnimationFrame(tick) // first: a frame that throws is one frame lost, not the page
   govern((now - last) / 1000)
   const dt = hz || Math.min(0.1, Math.max(1e-3, (now - last) / 1000))
   last = now
@@ -192,8 +201,9 @@ function tick(now: number) {
   const away = on && t < out
   if (skip.hidden === away) skip.hidden = !away
 
-  const Q = TIERS[tier]
-  const dpr = Math.min(2, devicePixelRatio) * Q.scale, w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr)
+  const Q = TIERS[tier], lim = gpu.device.limits.maxTextureDimension2D // (a window wider than the GPU's largest texture)
+  const dpr = Math.min(2, devicePixelRatio, lim / innerWidth, lim / innerHeight) * Q.scale
+  const w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr))
   if (canvas.width !== w || canvas.height !== h) (canvas.width = w), (canvas.height = h)
   gpu.resize(w, h, Q.lo)
   gpu.raster.scale = Q.field
@@ -210,7 +220,6 @@ function tick(now: number) {
 
   if (on) for (let i = 0; i < space.length; i += 3) audio.place(i / 3, space[i], space[i + 1], space[i + 2])
   if (on) audio.feed(t, voice) // the voice is a function of time: it plays this frame's scene ahead
-  requestAnimationFrame(tick)
 }
 
 requestAnimationFrame(tick)
