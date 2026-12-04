@@ -219,7 +219,12 @@ const NEW: Work[] = [
     ],
     proof: [LIVE],
     boards: ['pigeon-carrier', 'yapogee-s3'],
-    media: [{ src: `${RAW}esp-dvbs2/main/examples/live-video/bench.jpg`, alt: 'The live-video bench: the transmitting S3 by the cameras, coax and attenuator, the receiving S3 and its W5500' }],
+    media: [
+      { src: `${import.meta.env.BASE_URL}media/pigeon-vision/carrier-on.jpg`, alt: 'The carrier, Rev 1.1, powered up on the bench on top of its tube, the CM5 under its fan', size: [1600, 1200] },
+      { src: `${import.meta.env.BASE_URL}media/pigeon-vision/in-tube.jpg`, alt: 'Inside the tube: the two cameras on opposite walls, looking outward, their ribbon cables running to the carrier', size: [1200, 1600] },
+      { src: `${import.meta.env.BASE_URL}media/pigeon-vision/frame.jpg`, alt: 'What the two cameras see from the bench: each fisheye above, and both stitched into one 360° view below', size: [1548, 1356] },
+      { src: `${RAW}esp-dvbs2/main/examples/live-video/bench.jpg`, alt: 'The live-video bench: the transmitting S3 by the cameras, coax and attenuator, the receiving S3 and its W5500' },
+    ],
     links: [
       ['source', 'https://github.com/stanford-ssi/PigeonVision'],
       ['flight demo', 'https://stanford-ssi.github.io/PigeonVision/'],
@@ -230,7 +235,7 @@ const NEW: Work[] = [
       'your role in your words (81 of the repo’s 84 commits are yours: the carrier, Yapogee S3, the flight and ground software)',
       'the flight: which IREC, and when (the page says only that it flies at IREC)',
       'the PA: 1 W at its output is hardware/rf-frontend’s planning target, and clean modulated 1 W is not yet qualified. Show it?',
-      'photos of the real carrier and Yapogee S3 (the page shows their KiCad renders, both faces); flight footage when there is some',
+      'photos of the real Yapogee S3 (the page shows its KiCad render, both faces); flight footage when there is some',
     ],
   },
   {
