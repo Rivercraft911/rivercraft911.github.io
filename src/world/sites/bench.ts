@@ -253,10 +253,11 @@ let told = 0, flashed = 0
 let lift = 0, vlift = 0, spin = 0 // how far PEEP has come out, clicked (a critically damped spring), and its turn
 const ax: V = [0, 0, 0], ay: V = [0, 0, 0], az: V = [0, 0, 0], q: V = [0, 0, 0], w: V = [0, 0, 0]
 // PEEP in the port: across it (its x along the tower's −x), parts up (its y down), its USB edge in (its z out). Its middle
-// is 3.5 mm inside the mouth when in, on the tongue's contacts; out, it comes down to the port's line; clicked, it comes
-// 16 mm out of wherever it was, then 14 mm up, and turns over.
+// is 3.5 mm inside the mouth when in, on the tongue's contacts; out, it comes down to the port's line, all of it still
+// in front of the mouth (its USB edge 1.5 mm out), and goes in straight; clicked, it comes 16 mm out of wherever it was,
+// clear of the mouth, then 14 mm up, and turns over.
 function peep(o: V) {
-  const f = out(s) / OUT, z = ZF - 7.5 + OUT * f + 16 * smooth(0, 0.5, lift), y = PY - 0.16 + 20 * f * f + 14 * smooth(0.3, 1, lift)
+  const f = out(s) / OUT, d = Math.max(2 * f - 1, 0), z = ZF - 7.5 + OUT * f + 16 * smooth(0, 0.5, lift), y = PY - 0.1 + 20 * d * d + 14 * smooth(0.4, 1, lift)
   pt(TOW, PX, y, z, o)
   for (let i = 0; i < 3; i++) (ax[i] = -TOW.x[i]), (ay[i] = -TOW.y[i]), (az[i] = TOW.z[i])
   turn(ay, ax, spin, ay), turn(az, ax, spin, az)
@@ -278,12 +279,13 @@ export function draw(k: number) {
   if (fired < flashed) flashed = 0
   for (; flashed < fired; flashed++) events.n++, (events.f = 760)
   for (; told < keys; told++) events.n++, (events.f = NOTE[told])
-  // clicked: out and up, turning over slowly, the pads and then the parts to the light; let go, back, flat
-  const want = here && mine(ctx.picked) ? 1 : 0, W = 3.2
+  // clicked: out and up, turning over slowly once clear of the port, the pads and then the parts to the light; let go,
+  // flat, then back (it turns only out of the port)
+  const picked = here && mine(ctx.picked), home = TAU * Math.round(spin / TAU), want = picked || Math.abs(spin - home) > 0.01 ? 1 : 0, W = 3.2
   vlift += (W * W * (want - lift) - 2 * W * vlift) * dt
   lift = clamp(lift + vlift * dt, 0, 1)
-  if (want) spin += 0.45 * dt
-  else spin += (TAU * Math.round(spin / TAU) - spin) * (1 - Math.exp(-2.5 * dt))
+  if (picked) spin += 0.45 * dt * smooth(0.4, 0.6, lift)
+  else spin += (home - spin) * (1 - Math.exp(-2.5 * dt))
 
   // the desk
   put('peep-monitor', MON.o, MON.x, MON.y, MON.z)
