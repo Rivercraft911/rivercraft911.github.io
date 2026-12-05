@@ -83,6 +83,20 @@ export class Path {
     return this
   }
 
+  // The whole list through a 2×2 matrix about (0, cy): a picture collapsing, or turning as it goes.
+  warp(a: number, b: number, c: number, d: number, cy = 0) {
+    const v = this.v
+    this.len = 0
+    for (let i = 0; i < v.length; i += STRIDE) {
+      const x = v[i], y = v[i + 1] - cy
+      ;(v[i] = a * x + b * y), (v[i + 1] = cy + c * x + d * y)
+      if (i && v[i + 7]) this.len += Math.hypot(v[i] - v[i - STRIDE], v[i + 1] - v[i - STRIDE + 1])
+      this.len += v[i + 6]
+    }
+    this.cum.length = 0
+    return this
+  }
+
   // Position at drawn arc length s, wrapping: how the speakers hear a display list.
   at(s: number, o: { l: number; r: number }) {
     const v = this.v, n = v.length / STRIDE
