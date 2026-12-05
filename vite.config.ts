@@ -24,6 +24,7 @@ export default defineConfig({
         // Pages has one 404 for the whole domain. Give each route its own copy of this build's entry.
         const entry = bundle['index.html']
         if (entry?.type !== 'asset') this.error('Missing built index.html for project pages')
+        this.emitFile({ type: 'asset', fileName: 'boring/index.html', source: entry.source }) // the plain page's own address
         for (const [id, slugs] of Object.entries(ROUTES))
           for (const path of new Set([id, ...slugs]))
             this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source: entry.source })

@@ -3,7 +3,7 @@ import { Audio } from './audio/audio'
 import { LOOK, Phosphor } from './gpu/phosphor'
 import { Timeline } from './acts/timeline'
 import { input, space, view, type Frame } from './acts/scene'
-import { idle } from './acts/idle'
+import { choose, doors } from './acts/choose'
 import { specimen } from './acts/specimen'
 import { hook } from './acts/hook'
 import { meander } from './acts/meander'
@@ -98,8 +98,11 @@ function power() {
   audio.start().catch(() => {})
 }
 
-addEventListener('pointerdown', power)
+addEventListener('pointerdown', () => on && power())
 addEventListener('keyup', () => on && power()) // a key is a gesture too, and the world keeps its own from the handler below
+// Before the film, the two doors: only the fun one is the power switch.
+let gone = on
+if (!on) doors(power)
 
 // The way out, for whoever has somewhere to be: straight to the planet, past everything before it.
 const out = scenes.length > 1 && scenes.at(-1) === planet ? timeline.starts[scenes.length - 1] : 0
@@ -126,7 +129,7 @@ if (q.has('rec')) {
 addEventListener('pointermove', (e) => ((input.x = (2 * e.clientX) / innerWidth - 1), (input.y = 1 - (2 * e.clientY) / innerHeight)))
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return // the browser's own
-  if (!on) return power()
+  if (!on) return
   const k = e.key
   if (k === ' ' && (e.target as Element).closest?.('a, button')) return // space on a link or a button presses it
   if (k === ' ') speed = speed ? 0 : 1
@@ -213,7 +216,8 @@ function tick(now: number) {
   view.a = canvas.width / canvas.height
 
   frame.ch.length = 0
-  const voice = on ? timeline.build(t, frame) : (idle.build(now / 1000, frame), undefined)
+  const voice = on ? timeline.build(t, frame) : undefined
+  if (!gone) gone = !choose(dt, frame) // over the film's first frames too: its degauss takes the picture in
   if (on) loadModels() // after the scene has asked for its hardware, including on a project's first frame
   beam.rate = Math.min(Q.rate, frame.rate ?? 1.2e6)
   Object.assign(look, LOOK, frame.look)

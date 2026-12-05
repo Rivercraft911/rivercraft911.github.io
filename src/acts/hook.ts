@@ -19,7 +19,7 @@ import { LEVELS } from './valley' // the fan's members a side: as many as the me
 import { TAU, clamp, lock, mix, smooth, view, type Scene } from './scene'
 
 export const DUR = 3.6
-const DEGAUSS = 0.45
+export const DEGAUSS = 0.45
 export const PR = 440 / 3 // passes of the sweep a second
 export const CYC = 3 // the sine's cycles across a pass, so 440 Hz
 export const NC = 12 // the carrier's, at the last: 1760 Hz
