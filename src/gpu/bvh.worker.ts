@@ -76,7 +76,9 @@ function read(buf: ArrayBuffer, lamps: string[]) {
         }
       }
     }
-  return { vb: out, solid: ns, clear: nc, lo, hi }
+  let r = 0 // how far it reaches from the middle of its box
+  for (let i = 0; i < at; i++) r = Math.max(r, (f[i * 8] - (lo[0] + hi[0]) / 2) ** 2 + (f[i * 8 + 1] - (lo[1] + hi[1]) / 2) ** 2 + (f[i * 8 + 2] - (lo[2] + hi[2]) / 2) ** 2)
+  return { vb: out, solid: ns, clear: nc, lo, hi, r: Math.sqrt(r) }
 }
 
 // A model packed for the wire (scripts/pack-models.mjs: RIVER_delta), its buffer views as they were: an attribute's
@@ -252,13 +254,13 @@ function build(vb: ArrayBuffer, n: number, solid: number) {
   return { nodes: nodes.slice(0, used * 64), tris, mats: mats.buffer }
 }
 
-onmessage = async (e: MessageEvent<{ id: number; url: string }>) => {
-  const { id, url } = e.data
+onmessage = async (e: MessageEvent<{ id: number; url: string; traced: boolean }>) => {
+  const { id, url, traced } = e.data
   try {
     const lamps = new URL(url).hash.match(/lamp=([^&]*)/)?.[1].split(',') ?? [] // model.glb#lamp=<material>,…
     const m = read(await (await fetch(url)).arrayBuffer(), lamps), n = (m.solid + m.clear) / 3
-    const h = build(m.vb, n, m.solid / 3)
-    postMessage({ id, ...m, ...h }, { transfer: [m.vb, h.nodes, h.tris, h.mats] })
+    const h = traced ? build(m.vb, n, m.solid / 3) : undefined // (no hierarchy for a page that traces nothing)
+    postMessage({ id, ...m, ...h }, { transfer: h ? [m.vb, h.nodes, h.tris, h.mats] : [m.vb] })
   } catch (err) {
     postMessage({ id, error: String(err) })
   }

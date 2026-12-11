@@ -6,7 +6,7 @@
 import meshWGSL from './mesh.wgsl?raw'
 import { Trace, keep, type Traced } from './trace'
 
-export type Model = { vb: GPUBuffer; solid: number; clear: number; lo: number[]; hi: number[]; traced?: Traced; born: number } // born: when it arrived, ms
+export type Model = { vb: GPUBuffer; solid: number; clear: number; lo: number[]; hi: number[]; r: number; traced?: Traced; born: number } // r: its reach from its box's middle; born: when it arrived, ms
 
 // One model in the scene: m is three rows of its transform, model → world, the world being the eye's: the eye at the
 // origin, so the scene keeps its own positions in doubles and subtracts the eye before it hands them over.
@@ -72,7 +72,8 @@ export class Mesh {
   view?: GPUTextureView
   ground?: GPUTextureView // the traced ground's light against its light in the open, for the raster's composite; none, untraced
 
-  constructor(readonly device: GPUDevice) {
+  // traced: whether its light may be path traced (a page that never traces compiles and keeps none of it)
+  constructor(readonly device: GPUDevice, private traced = true) {
     const d = device
     this.u = d.createBuffer({ size: this.uf.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
     this.inst = d.createBuffer({ size: this.ii.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST })
@@ -120,7 +121,7 @@ export class Mesh {
     })
     const over: GPUBlendState = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }
     const multisample = { count: this.samples }
-    this.trace.compile() // not awaited: until it is ready the rasteriser's own light stands
+    if (this.traced) this.trace.compile() // not awaited: until it is ready the rasteriser's own light stands
     ;[this.solid, this.clear, this.prime, this.shade] = await Promise.all([
       d.createRenderPipelineAsync({ layout, vertex: { module, entryPoint: 'vs', buffers }, fragment: color('solidFS'), depthStencil: depth(true, 'greater'), multisample }),
       d.createRenderPipelineAsync({ layout, vertex: { module, entryPoint: 'vs', buffers }, fragment: color('clearFS', over, GPUColorWrite.ALL, 0), depthStencil: depth(false, 'greater'), multisample }),
@@ -238,10 +239,10 @@ export class Mesh {
 // vertices, the opaque first and the translucent (solder mask) after, so a model is two draws. It is read on another
 // thread (bvh.worker.ts), which also builds the hierarchy the tracer's rays go through, so no frame waits on either.
 const cache = new Map<string, Promise<Model>>()
-type Read = { id: number; error?: string; vb: ArrayBuffer; solid: number; clear: number; lo: number[]; hi: number[]; nodes: ArrayBuffer; tris: ArrayBuffer; mats: ArrayBuffer }
+type Read = { id: number; error?: string; vb: ArrayBuffer; solid: number; clear: number; lo: number[]; hi: number[]; r: number; nodes?: ArrayBuffer; tris: ArrayBuffer; mats: ArrayBuffer }
 const waiting = new Map<number, [(r: Read) => void, (e: Error) => void]>()
 let worker: Worker | undefined
-export function model(device: GPUDevice, url: string) {
+export function model(device: GPUDevice, url: string, traced = true) {
   let m = cache.get(url)
   if (m) return m
   if (!worker) {
@@ -253,10 +254,10 @@ export function model(device: GPUDevice, url: string) {
     }
   }
   const id = cache.size
-  cache.set(url, (m = new Promise<Read>((ok, no) => (waiting.set(id, [ok, no]), worker!.postMessage({ id, url: new URL(url, location.href).href }))).then((r) => {
+  cache.set(url, (m = new Promise<Read>((ok, no) => (waiting.set(id, [ok, no]), worker!.postMessage({ id, url: new URL(url, location.href).href, traced }))).then((r) => {
     const vb = device.createBuffer({ size: r.vb.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST })
     device.queue.writeBuffer(vb, 0, r.vb)
-    return { vb, solid: r.solid, clear: r.clear, lo: r.lo, hi: r.hi, traced: keep(device, r.nodes, r.tris, r.mats), born: performance.now() }
+    return { vb, solid: r.solid, clear: r.clear, lo: r.lo, hi: r.hi, r: r.r, traced: r.nodes && keep(device, r.nodes, r.tris, r.mats), born: performance.now() }
   })))
   return m
 }
