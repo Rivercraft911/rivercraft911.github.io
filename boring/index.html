@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>River Dowdy: the boring portfolio</title>
+    <meta name="description" content="River Dowdy's hardware, in pictures: RF, DSP, embedded, PCB design, space hardware. The boring portfolio: no warnings, contains text." />
+    <link rel="stylesheet" href="/src/boring/boring.css" />
+  </head>
+  <body>
+    <!-- The boring portfolio: text and pictures, which need no script. A project is a name, a line, its pictures in rows
+         (each picture as wide as its shape, --ar, asks), three facts and its links. Where the browser has WebGPU a
+         .box holds River's own model to turn (src/boring/box.ts); elsewhere, the still picture inside it stands. -->
+    <header>
+      <h1>River Dowdy</h1>
+      <p class="what">RF, DSP, embedded, PCB design, space hardware.</p>
+      <p>
+        <a href="https://github.com/Rivercraft911">github</a>
+        <a href="mailto:riverdowdy@gmail.com">riverdowdy@gmail.com</a>
+        <a href="https://www.linkedin.com/in/river-dowdy-5b597124a">linkedin</a>
+      </p>
+      <p class="dim">this is the boring portfolio. the <a href="%BASE_URL%">fun one</a> needs WebGPU, has flashing lights, and makes loud sound.</p>
+    </header>
+
+    <main>
+      <article id="pigeon-vision">
+        <h2>Pigeon Vision</h2>
+        <p class="what">a hacked $5 ESP32-S3 rides an IREC rocket and streams live video from two 360° cameras.</p>
+        <div class="row">
+          <figure class="box" data-box="pigeon" style="--ar: 1">
+            <img src="%BASE_URL%media/boards/pigeon-carrier.webp" alt="Pigeon Vision's carrier board from above: six layers, 144.78 mm round" />
+            <figcaption><span>drag to spin. click to take apart.</span><span>the carrier, a CM5, Yapogee S3, two IMX900 cameras. click to put back.</span></figcaption>
+          </figure>
+          <video style="--ar: 1.778" controls playsinline preload="none" poster="%BASE_URL%media/pigeon-vision/tube.jpg" src="%BASE_URL%media/pigeon-vision/tube.mp4"
+            aria-label="The 360° view in the PigeonVision viewer on a laptop, then the carrier and both cameras running in the tube beside it"></video>
+        </div>
+        <div class="row">
+          <a class="pic" style="--ar: 1.333" href="%BASE_URL%media/pigeon-vision/carrier-on.jpg"><img loading="lazy" src="%BASE_URL%media/pigeon-vision/carrier-on.jpg" alt="The carrier, Rev 1.1, powered up on the bench on top of its tube, the CM5 under its fan" /></a>
+          <a class="pic" style="--ar: 0.75" href="%BASE_URL%media/pigeon-vision/in-tube.jpg"><img loading="lazy" src="%BASE_URL%media/pigeon-vision/in-tube.jpg" alt="Inside the tube: the two cameras on opposite walls, looking outward, their ribbon cables running to the carrier" /></a>
+          <a class="pic" style="--ar: 1.142" href="%BASE_URL%media/pigeon-vision/frame.jpg"><img loading="lazy" src="%BASE_URL%media/pigeon-vision/frame.jpg" alt="What the two cameras see from the bench: each fisheye above, and both stitched into one 360° view below" /></a>
+          <a class="pic" style="--ar: 1.333" href="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/examples/live-video/bench.jpg"><img loading="lazy" src="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/examples/live-video/bench.jpg" alt="The live-video bench: the transmitting S3 by the cameras, coax and attenuator, the receiving S3 and its W5500" /></a>
+        </div>
+        <ul>
+          <li>2.4 h on air: 5 725 408 frames, 0 errors</li>
+          <li>QPSK 2/3 at 8 Msym/s, 9.6 MHz wide at 1.28 GHz</li>
+          <li>2 × IMX900 under fisheyes, 30 frames/s</li>
+        </ul>
+        <p class="dim">it flies at IREC. until then, coax and 30 dB.</p>
+        <p>
+          <a href="https://github.com/stanford-ssi/PigeonVision">github</a>
+          <a href="https://stanford-ssi.github.io/PigeonVision/">flight demo</a>
+          <a href="%BASE_URL%pigeon-vision">on the planet</a>
+        </p>
+      </article>
+
+      <article id="esp-dvbs2">
+        <h2>esp-dvbs2</h2>
+        <p class="what">a whole DVB-S2 transceiver on one $5 ESP32-S3, out of its own Wi-Fi radio: 69.8 Mb/s.</p>
+        <div class="row">
+          <figure class="box" data-box="yapogee-s3" style="--ar: 1">
+            <img src="%BASE_URL%media/boards/yapogee-s3.webp" alt="Yapogee S3 from above: an ESP32-S3 module, a mixer and its RF chain on a 55 × 43 mm board" />
+            <figcaption><span>Yapogee S3, the board that flies it. drag to spin.</span></figcaption>
+          </figure>
+          <video style="--ar: 1.778" controls playsinline preload="none" poster="%BASE_URL%media/esp-dvbs2/live.jpg" src="%BASE_URL%media/esp-dvbs2/live.mp4"
+            aria-label="Live video over esp-dvbs2, as recorded: two 360° cameras on a CM5, one ESP32-S3 sending at 2420 MHz down coax to another, stitched to a sphere"></video>
+        </div>
+        <div class="row">
+          <a class="pic" style="--ar: 1.672" href="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/docs/img/rf-36mhz.png"><img loading="lazy" src="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/docs/img/rf-36mhz.png" alt="36 MHz 8PSK spectrum and spectrogram transmitted by an ESP32-S3" /></a>
+          <a class="pic" style="--ar: 1.975" href="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/docs/img/rx-5m.png"><img loading="lazy" src="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/docs/img/rx-5m.png" alt="What the receiving S3 sees at 12.64 Mb/s: spectrum, spectrogram and constellation" /></a>
+          <a class="pic" style="--ar: 1.672" href="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/docs/img/rf-40mhz.png"><img loading="lazy" src="https://raw.githubusercontent.com/Rivercraft911/esp-dvbs2/main/docs/img/rf-40mhz.png" alt="40 MHz QPSK spectrum and spectrogram transmitted by an ESP32-S3, captured by a B200" /></a>
+        </div>
+        <ul>
+          <li>8PSK 9/10: 69.8 Mb/s in 36 MHz</li>
+          <li>a second S3 decodes 12.64 Mb/s: 223 153 frames, 0 dropped</li>
+          <li>no PC, no external DAC or ADC, no FPGA</li>
+        </ul>
+        <p class="dim">the target was 9.68 Mb/s. it stopped at 69.8.</p>
+        <p>
+          <a href="https://github.com/Rivercraft911/esp-dvbs2">github</a>
+          <a href="%BASE_URL%esp-dvbs2">on the planet</a>
+          <span class="dim">flies in <a href="#pigeon-vision">Pigeon Vision</a>, Yapogee S3 and BLEPS</span>
+        </p>
+      </article>
+
+      <section>
+        <h2>the rest</h2>
+        <p class="dim">a line each, until they get their pictures.</p>
+        <dl>
+          <dt>BLEPS</dt><dd>Stanford SSI's next 1U CubeSat: I'm building its radios, payload board, and star tracker</dd>
+          <dt>Yapogee S3</dt><dd>Pigeon Vision's transmitter board: an ESP32-S3's DVB-S2 at 2.42 GHz, mixed down to 1.28 GHz</dd>
+          <dt>RP2350 DVB-S2</dt><dd>DVB-S2 from an RP2350 through PIO and DMA, no FPGA: 38.76 Mb/s, up to 32APSK</dd>
+          <dt>Ephemeris 1</dt><dd>a $33 GPS front end and RP2350 receiver: cold fixes on recorded rooftop sky</dd>
+          <dt>R-01</dt><dd>RGB laser raster off a 27 000 RPM polygon: 320×120 at a 1.83 MHz pixel rate; R-02 in design</dd>
+          <dt>PEEP</dt><dd>a 12.06 × 8 mm USB keystroke injector triggered by three bursts of 38 kHz infrared</dd>
+          <dt>Strobe Glasses</dt><dd>open-source LCD shutter glasses for reaction training, 2 to 20 frames/s from one ATtiny402</dd>
+          <dt>Rava Heart</dt><dd>144 LEDs; twin hearts beat in sync over ESP-NOW</dd>
+          <dt>SAMWISE</dt><dd>Stanford SSI's CubeSat: my 6-layer magnetorquer coil boards and its radio test bench</dd>
+          <dt>Primorial</dt><dd>hunting a 100-million-digit prime on a home machine</dd>
+        </dl>
+      </section>
+    </main>
+    <script type="module" src="/src/boring/main.ts"></script>
+  </body>
+</html>

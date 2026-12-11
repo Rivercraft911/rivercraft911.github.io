@@ -1,0 +1,60 @@
+/* The boring portfolio. The tube is off: black, and the chooser's own plain type, the name standing where its
+   "boring portfolio" stood. No colour but the hardware's and the photographs'. */
+:root { color-scheme: dark; --ink: #ddd; --dim: #888; --gap: 8px; }
+html { background: #000; color: var(--ink); font: 16px/1.55 ui-monospace, Menlo, Consolas, monospace; -webkit-text-size-adjust: 100%; }
+body { box-sizing: border-box; margin: 0; padding: 15vh 5vw 24vh; max-width: calc(1240px + 10vw); }
+h1, h2 { margin: 0; font-weight: 400; }
+h1 { font-size: min(8vh, 9vw); line-height: 1.2; }
+h2 { font-size: 1.8rem; line-height: 1.25; }
+p, ul, dl { margin: 0.9em 0 0; }
+a { color: inherit; text-decoration: underline 1px; text-underline-offset: 0.22em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.dim { color: var(--dim); }
+.what { margin-top: 0.35em; max-width: 68ch; }
+header .what { color: var(--dim); font-size: max(0.9rem, min(2.4vh, 2.7vw)); }
+/* links in a line, and the three facts: apart by space alone */
+p:has(> a + a), ul { display: flex; flex-wrap: wrap; gap: 0.2em 2.4em; padding: 0; list-style: none; }
+
+article, section { margin-top: 18vh; }
+header + main > article:first-child { margin-top: 13vh; }
+
+/* A row of pictures, each as wide as its shape asks (--ar, width over height), so all in a row stand one height and
+   the row fills the page's width. */
+.row { display: flex; align-items: flex-start; gap: var(--gap); margin-top: var(--gap); }
+.what + .row { margin-top: 1.4em; }
+.row > * { flex: var(--ar) 1 0%; aspect-ratio: var(--ar); min-width: 0; margin: 0; overflow: hidden; background: #0c0c0c; }
+.row img, .row video, .row canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.row video { aspect-ratio: var(--ar); height: auto; }
+.pic { cursor: zoom-in; }
+
+/* The box: River's model, to turn; until it is there (and where it cannot be), its still picture. */
+.box { position: relative; }
+.box img { box-sizing: border-box; padding: 9%; object-fit: contain; transition: opacity 0.4s; }
+.box canvas { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 0.4s; cursor: grab; touch-action: pan-y; outline-offset: -2px; }
+.box canvas:active { cursor: grabbing; }
+.box.live canvas { opacity: 1; }
+.box.live img { opacity: 0; }
+.box figcaption { position: absolute; left: 1em; right: 1em; bottom: 0.7em; display: none; color: var(--dim); font-size: 0.75rem; pointer-events: none; }
+.box.live figcaption { display: block; }
+.box figcaption span + span, .box.apart figcaption span:first-child { display: none; }
+.box.apart figcaption span + span { display: inline; }
+
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5em 2em; }
+dd { margin: 0; color: var(--dim); }
+
+/* a picture, large over the page */
+dialog { padding: 0; border: 0; background: none; max-width: none; max-height: none; cursor: zoom-out; }
+dialog::backdrop { background: rgb(0 0 0 / 0.92); }
+dialog img { display: block; max-width: 96vw; max-height: 94vh; }
+
+@media (max-width: 720px) {
+  html { font-size: 15px; }
+  /* the box and its film one over the other; the photographs two abreast, cut to one shape (a tap shows the whole) */
+  .row { display: grid; grid-template-columns: 1fr 1fr; }
+  .row > * { aspect-ratio: 4 / 3; }
+  .row > :is(.box, video), .row > .pic:last-child:nth-child(odd) { grid-column: span 2; aspect-ratio: var(--ar); }
+  dl { grid-template-columns: 1fr; gap: 0; }
+  dt { margin-top: 0.8em; }
+}
+@media (prefers-reduced-motion: reduce) { .box img, .box canvas { transition: none; } }

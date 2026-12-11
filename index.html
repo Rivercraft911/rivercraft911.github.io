@@ -12,7 +12,7 @@
       main { display: none; box-sizing: border-box; max-width: 46rem; margin: auto; padding: 12vh 1.5rem;
              color: #5f9; font: 14px/1.7 ui-monospace, Menlo, monospace; text-shadow: 0 0 6px #5f96; }
       h1 { margin: 0; font: inherit; } h1 + p { margin: 0 0 2.5em; color: #3a6; }
-      .need, .fun { margin: 0 0 2.5em; color: #cfe; text-shadow: none; } .reach { line-height: 2; }
+      .need { margin: 0 0 2.5em; color: #cfe; text-shadow: none; } .reach { line-height: 2; }
       .slow { position: fixed; left: 50%; top: 1.2rem; z-index: 9; transform: translateX(-50%); box-sizing: border-box; max-width: min(40rem, calc(100vw - 32px));
               margin: 0; padding: 0.6em 1.1em; color: #cfe; background: #000000d0; border: 1px solid #ffffff30; border-radius: 3px;
               font: 12px/1.5 ui-monospace, Menlo, monospace; cursor: pointer; animation: in 0.8s both; }
@@ -31,8 +31,8 @@
       #doors a:hover, #doors a:focus-visible { text-decoration: underline 0.06em; text-underline-offset: 0.16em; }
       #doors small { position: absolute; left: 0; top: 100%; margin-top: 0.5em; color: #888; font-size: 0.3em; white-space: nowrap; }
       #doors p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      .no-gpu, .plain { overflow: auto; } .no-gpu canvas, .no-gpu #doors, .plain canvas { display: none; } .no-gpu main, .plain main { display: block; }
-      .need, .fun { display: none; } .no-gpu .need, .plain .fun { display: block; }
+      .no-gpu { overflow: auto; } .no-gpu canvas, .no-gpu #doors { display: none; } .no-gpu main { display: block; }
+      .need { display: none; } .no-gpu .need { display: block; }
     </style>
   </head>
   <body>
@@ -47,8 +47,7 @@
       <h1>River Dowdy · KJ5SCH</h1>
       <p>RF · DSP · embedded · PCB design · space hardware</p>
       <p class="need">This site needs WebGPU and a reasonably modern GPU (current Chrome, Edge, or Safari on desktop).
-        This browser can't run it, so here's the short version.</p>
-      <p class="fun">There is also a <a href="%BASE_URL%">fun portfolio</a>: flashing lights, loud sound, and it needs WebGPU and a strong graphics card.</p>
+        This browser can't run it, so here's the short version; the <a href="%BASE_URL%boring/">boring portfolio</a> has the pictures.</p>
       <dl>
         <dt>BLEPS</dt><dd>Stanford SSI's next 1U CubeSat: I'm building its radios, payload board, and star tracker</dd>
         <dt>Pigeon Vision</dt><dd>live rocket video from a hacked $5 ESP32: 5 725 408 frames over 2.4 h with zero errors</dd>
@@ -68,10 +67,6 @@
         <a href="mailto:rivdowdy@stanford.edu">rivdowdy@stanford.edu</a> · <a href="https://www.linkedin.com/in/river-dowdy-5b597124a">linkedin</a>
       </p>
     </main>
-    <script type="module">
-      // The plain page has its own address, and loads nothing but itself.
-      if (/\/boring\/?$/.test(location.pathname)) document.body.classList.add('plain')
-      else import('/src/main.ts')
-    </script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
